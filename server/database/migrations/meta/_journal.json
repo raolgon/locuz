@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797613010583,
+      "tag": "0000_clammy_hannibal_king",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797614714943,
+      "tag": "0001_equal_the_anarchist",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797695747688,
+      "tag": "0002_talented_gabe_jones",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797696586423,
+      "tag": "0003_closed_orphan",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797698004024,
+      "tag": "0004_bizarre_songbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797704548378,
+      "tag": "0005_eager_joseph",
+      "breakpoints": true
+    }
+  ]
+}

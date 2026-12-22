@@ -1,0 +1,404 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+/* ==========================================================================
+   Fuentes locales (.woff2, SIL OFL) usadas por UI y MapLibre GL 5.24 TinySDF
+   ========================================================================== */
+
+@font-face {
+  font-family: 'LocuzSerif';
+  src: url('/fonts/eb-garamond-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzSerifStrong';
+  src: url('/fonts/eb-garamond-700.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzSerifItalic';
+  src: url('/fonts/eb-garamond-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzJost';
+  src: url('/fonts/jost-500.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzJostStrong';
+  src: url('/fonts/jost-700.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzCond';
+  src: url('/fonts/barlow-condensed-500.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzCondStrong';
+  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzBarlow';
+  src: url('/fonts/barlow-500.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LocuzBarlowStrong';
+  src: url('/fonts/barlow-700.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+html,
+body,
+#__nuxt {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #efe4cc;
+  color: #261d16;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.locuz-serif {
+  font-family: 'LocuzSerifStrong', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+}
+
+/* ==========================================================================
+   Sistema visual adaptativo por época cartográfica (1880 – 2000+)
+   ========================================================================== */
+
+.locuz-shell {
+  color: #261d16;
+  background: var(--era-bg, #efe4cc);
+  --era-accent: #8f2d1f;
+  --p-grain: 0.17;
+  --p-patina: 0.82;
+  --p-fold: 0.5;
+  --p-foxing: 0.68;
+}
+
+.locuz-shell[data-patina='suave'] {
+  --p-grain: 0.1;
+  --p-patina: 0.42;
+  --p-fold: 0.25;
+  --p-foxing: 0.35;
+}
+
+.locuz-shell[data-patina='antigua'] {
+  --p-grain: 0.25;
+  --p-patina: 1;
+  --p-fold: 0.76;
+  --p-foxing: 0.95;
+}
+
+.locuz-brand {
+  font-family: 'LocuzSerifStrong', 'Palatino Linotype', Georgia, serif;
+}
+.locuz-shell[data-era='1940'] .locuz-brand {
+  font-family: 'LocuzJostStrong', system-ui, sans-serif;
+}
+.locuz-shell[data-era='1970'] .locuz-brand {
+  font-family: 'LocuzCondStrong', system-ui, sans-serif;
+}
+.locuz-shell[data-era='1990'] .locuz-brand,
+.locuz-shell[data-era='2000'] .locuz-brand {
+  font-family: 'LocuzBarlowStrong', system-ui, sans-serif;
+}
+
+.locuz-panel {
+  position: relative;
+  background: #faf4e8;
+  border: 1px solid #6e5d4b;
+  border-radius: 3px;
+  color: #261d16;
+  box-shadow:
+    0 6px 18px -6px rgba(38, 29, 22, 0.24),
+    0 1px 2px rgba(38, 29, 22, 0.14);
+}
+
+.locuz-panel-framed::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #c5b59b;
+  pointer-events: none;
+}
+
+/* Adaptación sutil de paneles por época */
+.locuz-shell[data-era='1910'] .locuz-panel {
+  background: #fbf5e7;
+  border: 1.5px solid #2c241e;
+  border-radius: 0;
+}
+.locuz-shell[data-era='1910'] .locuz-panel-framed::after {
+  border-color: #b38840;
+}
+
+.locuz-shell[data-era='1940'] .locuz-panel {
+  background: #fdf9ec;
+  border: 1px solid #b8a382;
+  border-radius: 4px;
+}
+.locuz-shell[data-era='1940'] .locuz-panel-framed::after {
+  display: none;
+}
+
+.locuz-shell[data-era='1970'] .locuz-panel {
+  background: #fcf9ef;
+  border: 1px solid #8a7f6d;
+  border-top: 2px solid #cc2920;
+  border-radius: 2px;
+}
+.locuz-shell[data-era='1970'] .locuz-panel-framed::after {
+  display: none;
+}
+
+.locuz-shell[data-era='1990'] .locuz-panel {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #94a3b8;
+  border-top: 2px solid #b81f2d;
+  border-radius: 4px;
+  color: #1e293b;
+}
+.locuz-shell[data-era='1990'] .locuz-panel-framed::after {
+  display: none;
+}
+
+.locuz-shell[data-era='2000'] .locuz-panel {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #cbd5e1;
+  border-radius: 12px;
+  color: #17202a;
+}
+.locuz-shell[data-era='2000'] .locuz-panel-framed::after {
+  display: none;
+}
+
+.locuz-dms {
+  background: #faf4e8;
+  color: #4d3f32;
+  border: 1px solid #6e5d4b;
+}
+
+/* Capas de soporte físico (0 interferencia con eventos del mapa) */
+.locuz-grain {
+  opacity: var(--p-grain);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+}
+
+.locuz-patina {
+  opacity: var(--p-patina);
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(102, 68, 30, 0.34) 0%, rgba(126, 86, 40, 0.12) 22%, transparent 45%),
+    radial-gradient(circle at 100% 0%, rgba(98, 64, 28, 0.3) 0%, rgba(126, 86, 40, 0.1) 20%, transparent 42%),
+    radial-gradient(circle at 0% 100%, rgba(96, 62, 26, 0.36) 0%, rgba(122, 82, 36, 0.13) 23%, transparent 46%),
+    radial-gradient(circle at 100% 100%, rgba(105, 70, 32, 0.32) 0%, rgba(126, 86, 40, 0.11) 21%, transparent 44%);
+  box-shadow:
+    inset 0 0 70px rgba(104, 68, 28, 0.32),
+    inset 0 0 18px rgba(72, 46, 18, 0.28);
+}
+
+.locuz-patina-soft {
+  mix-blend-mode: multiply;
+  box-shadow: inset 0 0 55px rgba(96, 68, 34, 0.18);
+}
+
+.locuz-folds {
+  opacity: var(--p-fold);
+}
+
+.locuz-fold-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(
+    to right,
+    rgba(78, 52, 24, 0.16),
+    rgba(255, 250, 238, 0.42) 50%,
+    rgba(96, 66, 34, 0.08)
+  );
+}
+
+.locuz-fold-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    to bottom,
+    rgba(78, 52, 24, 0.16),
+    rgba(255, 250, 238, 0.42) 50%,
+    rgba(96, 66, 34, 0.08)
+  );
+}
+
+.locuz-fold-knot {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(96, 64, 28, 0.22) 0%,
+    rgba(120, 82, 38, 0.08) 45%,
+    transparent 72%
+  );
+  mix-blend-mode: multiply;
+}
+
+.locuz-foxing {
+  opacity: var(--p-foxing);
+  mix-blend-mode: multiply;
+}
+
+.locuz-grid-lines {
+  background-image:
+    linear-gradient(to right, rgba(61, 130, 163, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(61, 130, 163, 0.14) 1px, transparent 1px);
+  background-size: calc(100% / 6) calc(100% / 4);
+}
+
+.locuz-grid-lines-90s {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 196, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 196, 0.1) 1px, transparent 1px);
+  background-size: calc(100% / 6) calc(100% / 4);
+}
+
+/* ==========================================================================
+   Controles de MapLibre GL adaptados a cada época
+   ========================================================================== */
+
+.maplibregl-ctrl-attrib {
+  font-size: 11px !important;
+  background: rgba(250, 244, 232, 0.9) !important;
+  color: #544639 !important;
+  border: 1px solid #c5b59b !important;
+}
+
+.maplibregl-ctrl-group {
+  background: #faf4e8 !important;
+  border: 1px solid #6e5d4b !important;
+  border-radius: 3px !important;
+  box-shadow: 0 5px 14px -4px rgba(38, 29, 22, 0.24) !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  color: #261d16 !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid #c5b59b !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: #ede3cf !important;
+}
+
+.maplibregl-ctrl-scale {
+  background: rgba(250, 244, 232, 0.94) !important;
+  border: 1.5px solid #261d16 !important;
+  border-top: none !important;
+  color: #261d16 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  padding: 0 6px !important;
+}
+
+/* Márgenes limpios dentro de los marcos neatline / Art Déco / cuadrícula Guía Roji */
+.locuz-shell:not([data-era='2000']) .maplibregl-ctrl-bottom-left {
+  left: 20px;
+  bottom: 20px;
+}
+
+.locuz-shell:not([data-era='2000']) .maplibregl-ctrl-bottom-right {
+  right: 20px;
+  bottom: 20px;
+}
+
+.locuz-shell[data-era='1990'] .maplibregl-ctrl-group,
+.locuz-shell[data-era='2000'] .maplibregl-ctrl-group {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.locuz-shell[data-era='2000'] .maplibregl-ctrl-group {
+  border-radius: 10px !important;
+}
+
+.locuz-shell[data-era='1990'] .maplibregl-ctrl-attrib,
+.locuz-shell[data-era='2000'] .maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+/* ==========================================================================
+   Regla cronológica graduada (slider dual)
+   ========================================================================== */
+
+.dual-range {
+  position: relative;
+  height: 24px;
+}
+
+.dual-range input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dual-range input[type='range']::-webkit-slider-thumb {
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--era-accent, #8f2d1f);
+  border: 2.5px solid #faf4e8;
+  box-shadow: 0 1px 4px rgba(38, 29, 22, 0.42);
+  cursor: grab;
+}
+
+.dual-range input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--era-accent, #8f2d1f);
+  border: 2.5px solid #faf4e8;
+  box-shadow: 0 1px 4px rgba(38, 29, 22, 0.42);
+  cursor: grab;
+}

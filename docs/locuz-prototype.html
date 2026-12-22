@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Locuz — Prototipo interactivo</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .locuz-shell[data-theme="atlas"] {
+      --lz-bg: #ebe5d8;
+      --lz-land: #f4efe4;
+      --lz-block: #e8e1d2;
+      --lz-block-alt: #e2dac9;
+      --lz-park: #d9e1cf;
+      --lz-plaza: #e6dcc7;
+      --lz-water: #cfdce0;
+      --lz-road-minor: #faf7f1;
+      --lz-road-major: #fffdf9;
+      --lz-road-casing: #d5ccb9;
+      --lz-label: #6b6153;
+      --lz-label-strong: #463d31;
+      --lz-surface: rgba(250, 248, 244, 0.96);
+      --lz-surface-solid: #faf8f4;
+      --lz-surface-muted: #f0ebe0;
+      --lz-border: #d8cfc0;
+      --lz-ink: #1c1917;
+      --lz-ink-soft: #575047;
+      --lz-ink-faint: #787066;
+      --lz-accent: #9a440a;
+      --lz-accent-hover: #7c3508;
+      --lz-accent-soft: #f5e6d6;
+      --lz-accent-ink: #fffaf5;
+      --lz-era-old: #5c3214;
+      --lz-era-mid: #9a440a;
+      --lz-era-late: #c26d2d;
+      --lz-shadow: 0 12px 32px -12px rgba(28, 25, 23, 0.24), 0 2px 6px rgba(28, 25, 23, 0.08);
+    }
+
+    .locuz-shell[data-theme="darkroom"] {
+      --lz-bg: #151311;
+      --lz-land: #1c1916;
+      --lz-block: #24201c;
+      --lz-block-alt: #28231e;
+      --lz-park: #1f271e;
+      --lz-plaza: #2a241d;
+      --lz-water: #172126;
+      --lz-road-minor: #2e2923;
+      --lz-road-major: #3a332b;
+      --lz-road-casing: #14110f;
+      --lz-label: #8f8578;
+      --lz-label-strong: #b9ae9e;
+      --lz-surface: rgba(28, 25, 22, 0.95);
+      --lz-surface-solid: #1e1b18;
+      --lz-surface-muted: #29241f;
+      --lz-border: #3d352c;
+      --lz-ink: #f5efe6;
+      --lz-ink-soft: #c4b9aa;
+      --lz-ink-faint: #968b7c;
+      --lz-accent: #d98236;
+      --lz-accent-hover: #e59348;
+      --lz-accent-soft: #3a2614;
+      --lz-accent-ink: #1a120a;
+      --lz-era-old: #e6b87d;
+      --lz-era-mid: #d98236;
+      --lz-era-late: #c25e28;
+      --lz-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .font-editorial {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lz-panel {
+      background: var(--lz-surface);
+      border: 1px solid var(--lz-border);
+      color: var(--lz-ink);
+      box-shadow: var(--lz-shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Dual-range timeline slider */
+    .dual-range {
+      position: relative;
+      height: 28px;
+    }
+    .dual-range input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      margin: 0;
+      background: none;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .dual-range input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--lz-accent);
+      border: 3px solid var(--lz-surface-solid);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: grab;
+    }
+    .dual-range input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+    .dual-range input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--lz-accent);
+      border: 3px solid var(--lz-surface-solid);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: grab;
+    }
+
+    /* Subtle pulse for geolocate dot */
+    @keyframes lz-pulse {
+      0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.75; }
+      70% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    }
+    .lz-pulse-ring {
+      animation: lz-pulse 2.2s ease-out infinite;
+    }
+
+    /* Polaroid pin hover */
+    .lz-pin {
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .lz-pin:hover {
+      transform: translate(-50%, -100%) scale(1.1);
+      z-index: 30;
+    }
+    .lz-pin.is-selected {
+      transform: translate(-50%, -100%) scale(1.16);
+      z-index: 35;
+    }
+    .lz-pin.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -85%) scale(0.7);
+    }
+
+    /* Drawer & sheet transitions */
+    .lz-drawer {
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Map viewport */
+    #map-viewport {
+      touch-action: none;
+      user-select: none;
+    }
+    #map-viewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Custom subtle scrollbar */
+    .lz-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .lz-scroll::-webkit-scrollbar-thumb {
+      background: var(--lz-border);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="m-0 p-0 bg-[var(--background)] text-[var(--foreground)] antialiased overflow-hidden">
+  <div
+    id="app"
+    class="locuz-shell relative w-screen h-screen overflow-hidden"
+    data-theme="atlas"
+    style="background: var(--lz-bg); color: var(--lz-ink);"
+  >
+    <!-- ==================== INTERACTIVE MAP VIEWPORT ==================== -->
+    <div id="map-viewport" class="relative w-full h-full cursor-grab overflow-hidden">
+      <!-- CITY VIEW LAYER (CDMX Centro Histórico stylized archival map) -->
+      <div
+        id="city-stage"
+        class="absolute left-1/2 top-1/2 origin-center transition-opacity duration-300"
+        style="width: 1600px; height: 1080px; transform: translate(-50%, -50%) translate(0px, 0px);"
+      >
+        <svg viewBox="0 0 1600 1080" class="w-full h-full block" aria-hidden="true">
+          <!-- Base land -->
+          <rect width="1600" height="1080" fill="var(--lz-land)" />
+
+          <!-- Subtle city blocks -->
+          <g fill="var(--lz-block)">
+            <!-- North-west blocks -->
+            <rect x="70" y="70" width="180" height="130" rx="3" />
+            <rect x="275" y="70" width="150" height="130" rx="3" />
+            <rect x="450" y="70" width="170" height="130" rx="3" />
+            <rect x="645" y="70" width="130" height="130" rx="3" />
+            <rect x="815" y="70" width="165" height="130" rx="3" />
+            <rect x="1005" y="70" width="180" height="130" rx="3" />
+            <rect x="1210" y="70" width="155" height="130" rx="3" />
+            <rect x="1390" y="70" width="140" height="130" rx="3" />
+
+            <!-- Row 2 -->
+            <rect x="70" y="225" width="180" height="145" rx="3" />
+            <rect x="275" y="225" width="150" height="145" rx="3" />
+            <rect x="450" y="225" width="170" height="145" rx="3" />
+            <rect x="645" y="225" width="130" height="145" rx="3" />
+            <rect x="815" y="225" width="165" height="145" rx="3" />
+            <rect x="1005" y="225" width="180" height="145" rx="3" />
+            <rect x="1210" y="225" width="155" height="145" rx="3" />
+            <rect x="1390" y="225" width="140" height="145" rx="3" />
+
+            <!-- Row 3 (around Alameda & Centro) -->
+            <rect x="70" y="405" width="180" height="135" rx="3" />
+            <rect x="275" y="405" width="120" height="135" rx="3" />
+            <rect x="815" y="405" width="120" height="110" rx="3" />
+            <rect x="955" y="405" width="125" height="110" rx="3" />
+            <rect x="1280" y="405" width="110" height="135" rx="3" />
+            <rect x="1410" y="405" width="120" height="135" rx="3" />
+
+            <!-- Row 4 -->
+            <rect x="70" y="575" width="180" height="125" rx="3" />
+            <rect x="275" y="575" width="120" height="125" rx="3" />
+            <rect x="420" y="595" width="145" height="105" rx="3" />
+            <rect x="590" y="595" width="185" height="105" rx="3" />
+            <rect x="815" y="540" width="120" height="160" rx="3" />
+            <rect x="955" y="540" width="125" height="160" rx="3" />
+            <rect x="1280" y="575" width="110" height="125" rx="3" />
+            <rect x="1410" y="575" width="120" height="125" rx="3" />
+
+            <!-- Row 5 -->
+            <rect x="70" y="730" width="180" height="140" rx="3" />
+            <rect x="275" y="730" width="120" height="140" rx="3" />
+            <rect x="420" y="730" width="145" height="140" rx="3" />
+            <rect x="590" y="730" width="185" height="140" rx="3" />
+            <rect x="815" y="730" width="120" height="140" rx="3" />
+            <rect x="955" y="730" width="125" height="140" rx="3" />
+            <rect x="1100" y="730" width="155" height="140" rx="3" />
+            <rect x="1280" y="730" width="110" height="140" rx="3" />
+            <rect x="1410" y="730" width="120" height="140" rx="3" />
+
+            <!-- Bottom row -->
+            <rect x="70" y="900" width="325" height="120" rx="3" />
+            <rect x="420" y="900" width="355" height="120" rx="3" />
+            <rect x="815" y="900" width="265" height="120" rx="3" />
+            <rect x="1100" y="900" width="430" height="120" rx="3" />
+          </g>
+
+          <!-- Highlighted landmark footprints -->
+          <g fill="var(--lz-block-alt)" stroke="var(--lz-road-casing)" stroke-width="1.5">
+            <!-- Bellas Artes -->
+            <rect x="690" y="425" width="80" height="125" rx="6" />
+            <!-- Palacio Postal -->
+            <rect x="705" y="295" width="60" height="65" rx="4" />
+            <!-- Catedral Metropolitana -->
+            <rect x="1125" y="408" width="105" height="68" rx="4" />
+            <!-- Palacio Nacional -->
+            <rect x="1272" y="485" width="36" height="175" rx="3" />
+            <!-- Torre Latino -->
+            <rect x="822" y="545" width="38" height="38" rx="3" />
+          </g>
+
+          <!-- Alameda Central (park) -->
+          <g>
+            <rect x="420" y="405" width="250" height="165" rx="8" fill="var(--lz-park)" stroke="var(--lz-road-casing)" stroke-width="1" />
+            <g stroke="var(--lz-road-minor)" stroke-width="3" opacity="0.85">
+              <line x1="420" y1="487" x2="670" y2="487" />
+              <line x1="545" y1="405" x2="545" y2="570" />
+              <line x1="425" y1="410" x2="665" y2="565" />
+              <line x1="665" y1="410" x2="425" y2="565" />
+            </g>
+            <circle cx="545" cy="487" r="18" fill="var(--lz-plaza)" stroke="var(--lz-road-minor)" stroke-width="2" />
+            <circle cx="545" cy="560" r="10" fill="var(--lz-road-major)" stroke="var(--lz-road-casing)" stroke-width="1" />
+          </g>
+
+          <!-- Plaza de la Constitución (Zócalo) -->
+          <g>
+            <rect x="1100" y="485" width="155" height="185" rx="6" fill="var(--lz-plaza)" stroke="var(--lz-road-casing)" stroke-width="1.5" />
+            <circle cx="1177" cy="577" r="16" fill="var(--lz-road-minor)" stroke="var(--lz-road-casing)" stroke-width="1.2" />
+            <circle cx="1177" cy="577" r="4" fill="var(--lz-label)" />
+          </g>
+
+          <!-- Plaza de la República (small park) -->
+          <circle cx="215" cy="390" r="44" fill="var(--lz-park)" stroke="var(--lz-road-casing)" stroke-width="1" />
+          <circle cx="215" cy="390" r="18" fill="var(--lz-plaza)" />
+
+          <!-- Subtle decorative canal/lake corner -->
+          <path d="M 1430 140 Q 1475 110 1510 148 T 1490 205 Q 1445 215 1422 180 Z" fill="var(--lz-water)" />
+
+          <!-- Minor streets -->
+          <g stroke="var(--lz-road-minor)" stroke-width="7" stroke-linecap="round">
+            <line x1="0" y1="212" x2="1600" y2="212" />
+            <line x1="0" y1="525" x2="1100" y2="525" />
+            <line x1="0" y1="715" x2="1600" y2="715" />
+            <line x1="0" y1="885" x2="1600" y2="885" />
+            <line x1="262" y1="0" x2="262" y2="1080" />
+            <line x1="408" y1="0" x2="408" y2="1080" />
+            <line x1="578" y1="0" x2="578" y2="1080" />
+            <line x1="945" y1="0" x2="945" y2="1080" />
+            <line x1="1090" y1="0" x2="1090" y2="1080" />
+            <line x1="1268" y1="0" x2="1268" y2="1080" />
+            <line x1="1400" y1="0" x2="1400" y2="1080" />
+          </g>
+
+          <!-- Major avenues casing -->
+          <g stroke="var(--lz-road-casing)" stroke-width="20" stroke-linecap="round" fill="none">
+            <!-- Av. Hidalgo / Tacuba -->
+            <line x1="0" y1="388" x2="1600" y2="388" />
+            <!-- Av. Juárez / Madero -->
+            <line x1="0" y1="582" x2="1100" y2="582" />
+            <!-- Eje Central Lázaro Cárdenas -->
+            <line x1="795" y1="0" x2="795" y2="1080" />
+            <!-- Paseo de la Reforma (diagonal) -->
+            <path d="M 40 940 L 340 582 L 520 388 L 760 80" />
+          </g>
+
+          <!-- Major avenues fill -->
+          <g stroke="var(--lz-road-major)" stroke-width="15" stroke-linecap="round" fill="none">
+            <line x1="0" y1="388" x2="1600" y2="388" />
+            <line x1="0" y1="582" x2="1100" y2="582" />
+            <line x1="795" y1="0" x2="795" y2="1080" />
+            <path d="M 40 940 L 340 582 L 520 388 L 760 80" />
+          </g>
+
+          <!-- Glorieta Caballito -->
+          <circle cx="340" cy="582" r="22" fill="var(--lz-road-major)" stroke="var(--lz-road-casing)" stroke-width="2.5" />
+          <circle cx="340" cy="582" r="9" fill="var(--lz-park)" />
+
+          <!-- Cartographic labels (min 12px) -->
+          <g font-family="system-ui, -apple-system, sans-serif" font-weight="600" letter-spacing="1.4">
+            <text x="545" y="458" text-anchor="middle" font-size="12" fill="var(--lz-label-strong)">ALAMEDA CENTRAL</text>
+            <text x="1177" y="542" text-anchor="middle" font-size="12" fill="var(--lz-label-strong)">ZÓCALO</text>
+            <text x="215" y="340" text-anchor="middle" font-size="12" fill="var(--lz-label)">PLAZA DE LA REPÚBLICA</text>
+            <text x="955" y="365" text-anchor="middle" font-size="12" fill="var(--lz-label)">CENTRO HISTÓRICO</text>
+            <text x="1020" y="586" text-anchor="middle" font-size="12" fill="var(--lz-label)" letter-spacing="2">AV. MADERO</text>
+            <text x="520" y="586" text-anchor="middle" font-size="12" fill="var(--lz-label)" letter-spacing="2">AV. JUÁREZ</text>
+            <text x="800" y="210" text-anchor="middle" font-size="12" fill="var(--lz-label)" letter-spacing="2" transform="rotate(-90 800 210)">EJE CENTRAL</text>
+            <text x="210" y="742" text-anchor="middle" font-size="12" fill="var(--lz-label)" letter-spacing="2" transform="rotate(-50 210 742)">PASEO DE LA REFORMA</text>
+            <text x="140" y="392" text-anchor="middle" font-size="12" fill="var(--lz-label)" letter-spacing="2">AV. HIDALGO</text>
+          </g>
+        </svg>
+
+        <!-- Dynamic Polaroid Pins container -->
+        <div id="city-pins" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- Ghost pins container (user submissions in review) -->
+        <div id="ghost-pins" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- User location pulse dot -->
+        <div id="user-location-dot" class="hidden absolute pointer-events-none" style="left: 690px; top: 615px; z-index: 25;">
+          <div class="lz-pulse-ring absolute w-8 h-8 rounded-full" style="background: var(--lz-accent);"></div>
+          <div class="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 shadow-md" style="background: var(--lz-accent); border-color: var(--lz-surface-solid);"></div>
+        </div>
+      </div>
+
+      <!-- COUNTRY VIEW LAYER (México clusters stylized map) -->
+      <div
+        id="country-stage"
+        class="hidden absolute inset-0 items-center justify-center transition-opacity duration-300"
+        style="background: var(--lz-water);"
+      >
+        <div class="relative w-full h-full max-w-[1200px] max-h-[820px]">
+          <svg viewBox="0 0 1000 680" class="w-full h-full block" aria-hidden="true">
+            <!-- Subtle graticule lines -->
+            <g stroke="var(--lz-road-casing)" stroke-width="1" opacity="0.45" stroke-dasharray="4 6">
+              <line x1="0" y1="170" x2="1000" y2="170" />
+              <line x1="0" y1="340" x2="1000" y2="340" />
+              <line x1="0" y1="510" x2="1000" y2="510" />
+              <line x1="250" y1="0" x2="250" y2="680" />
+              <line x1="500" y1="0" x2="500" y2="680" />
+              <line x1="750" y1="0" x2="750" y2="680" />
+            </g>
+            <!-- Stylized Mexico silhouette -->
+            <path
+              d="M 105 110 L 210 118 L 285 115 L 365 130 L 420 128 L 468 182 L 535 190 L 580 250 L 605 268 L 600 325 L 622 395 L 668 452 L 735 462 L 795 445 L 828 388 L 892 382 L 908 422 L 882 478 L 845 505 L 820 492 L 775 510 L 790 558 L 748 588 L 685 552 L 620 538 L 540 508 L 465 468 L 418 415 L 392 355 L 352 315 L 298 258 L 258 205 L 222 155 L 185 152 L 228 240 L 270 318 L 252 332 L 205 250 L 148 168 L 100 132 Z"
+              fill="var(--lz-land)"
+              stroke="var(--lz-road-casing)"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+            <!-- Subtle sea labels -->
+            <g font-family="Georgia, serif" font-style="italic" font-size="14" fill="var(--lz-label)" opacity="0.7" letter-spacing="3">
+              <text x="190" y="455">OCÉANO PACÍFICO</text>
+              <text x="720" y="295">GOLFO DE MÉXICO</text>
+            </g>
+            <!-- Subtle city dots & names -->
+            <g font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="var(--lz-label-strong)">
+              <text x="530" y="266" text-anchor="middle">Monterrey</text>
+              <text x="458" y="410" text-anchor="middle">Guadalajara</text>
+              <text x="580" y="458" text-anchor="middle">CDMX</text>
+              <text x="642" y="482" text-anchor="middle">Puebla</text>
+              <text x="845" y="422" text-anchor="middle">Mérida</text>
+            </g>
+          </svg>
+
+          <!-- Interactive Cluster Buttons -->
+          <button
+            type="button"
+            data-zoom-city="cdmx"
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 rounded-full px-3.5 py-2 font-semibold shadow-lg transition hover:scale-110 cursor-pointer"
+            style="left: 58%; top: 61%; background: var(--lz-accent); color: var(--lz-accent-ink); border: 3px solid var(--lz-surface-solid);"
+            title="Haz clic para entrar al Centro Histórico"
+          >
+            <span class="text-sm leading-none tabular-nums">7</span>
+            <span class="text-xs leading-none opacity-90">1924–1971</span>
+          </button>
+
+          <button
+            type="button"
+            data-cluster-toast="Guadalajara: 4 fotos históricas (1950–1982). En el prototipo, el zoom detallado está en CDMX."
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 font-semibold shadow-md transition hover:scale-110 cursor-pointer"
+            style="left: 45.8%; top: 54%; background: var(--lz-era-old); color: var(--lz-accent-ink); border: 3px solid var(--lz-surface-solid);"
+          >
+            <span class="text-sm leading-none tabular-nums">4</span>
+            <span class="text-xs leading-none opacity-90">1950–82</span>
+          </button>
+
+          <button
+            type="button"
+            data-cluster-toast="Monterrey: 3 fotos históricas (1934–1975). Haz clic en CDMX para explorar el mapa de calles."
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 font-semibold shadow-md transition hover:scale-110 cursor-pointer"
+            style="left: 53%; top: 33%; background: var(--lz-era-old); color: var(--lz-accent-ink); border: 3px solid var(--lz-surface-solid);"
+          >
+            <span class="text-sm leading-none tabular-nums">3</span>
+            <span class="text-xs leading-none opacity-90">1934–75</span>
+          </button>
+
+          <button
+            type="button"
+            data-cluster-toast="Mérida: 2 fotos históricas (1940–1976). Haz clic en CDMX para explorar el mapa de calles."
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-10 h-10 rounded-full font-semibold text-sm tabular-nums shadow-md transition hover:scale-110 cursor-pointer"
+            style="left: 84.5%; top: 56%; background: var(--lz-era-late); color: var(--lz-accent-ink); border: 3px solid var(--lz-surface-solid);"
+          >
+            2
+          </button>
+
+          <div class="absolute bottom-24 left-1/2 -translate-x-1/2 lz-panel rounded-full px-4 py-1.5 text-xs font-medium pointer-events-none whitespace-nowrap" style="color: var(--lz-ink-soft);">
+            Toca el grupo de <strong style="color: var(--lz-ink);">CDMX (7)</strong> para acercarte a las calles
+          </div>
+        </div>
+      </div>
+
+      <!-- Fixed Center Crosshair (for Step 1 of Upload) -->
+      <div id="upload-crosshair" class="hidden absolute inset-0 pointer-events-none items-center justify-center z-20">
+        <div class="relative flex flex-col items-center -translate-y-6">
+          <div class="lz-panel rounded-full px-3.5 py-1.5 text-xs font-medium mb-2 whitespace-nowrap">
+            Mueve el mapa para cuadrar el punto exacto
+          </div>
+          <svg width="40" height="50" viewBox="0 0 40 50" fill="none" class="drop-shadow-lg">
+            <path d="M20 48C20 48 36 31.5 36 18C36 9.163 28.837 2 20 2C11.163 2 4 9.163 4 18C4 31.5 20 48 20 48Z" fill="var(--lz-accent)" stroke="var(--lz-surface-solid)" stroke-width="3"/>
+            <circle cx="20" cy="18" r="6" fill="var(--lz-surface-solid)"/>
+          </svg>
+          <div class="w-3 h-1.5 rounded-full opacity-35 -mt-1" style="background: #000;"></div>
+        </div>
+      </div>
+
+      <!-- Drag & Drop Overlay -->
+      <div id="drop-overlay" class="hidden absolute inset-0 z-50 items-center justify-center p-6 pointer-events-none" style="background: rgba(28, 25, 23, 0.55); backdrop-filter: blur(4px);">
+        <div class="rounded-2xl border-2 border-dashed px-10 py-12 text-center max-w-md" style="background: var(--lz-surface-solid); border-color: var(--lz-accent); color: var(--lz-ink);">
+          <p class="font-editorial text-2xl font-semibold">Suelta tu foto aquí</p>
+          <p class="mt-2 text-sm" style="color: var(--lz-ink-soft);">
+            La abriremos directo en el editor de privacidad. Sin crear cuenta.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOP OVERLAY BAR ==================== -->
+    <header class="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 sm:p-4">
+      <!-- Left: Unified Search Capsule -->
+      <div class="pointer-events-auto relative flex flex-col w-full max-w-[420px] min-w-0">
+        <div class="lz-panel flex items-center gap-2 rounded-2xl px-3 py-2">
+          <!-- Locuz Mark -->
+          <button
+            id="brand-btn"
+            type="button"
+            class="flex items-center gap-1.5 shrink-0 pr-2 border-r cursor-pointer"
+            style="border-color: var(--lz-border);"
+            title="Centrar mapa"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 22C12 22 19.5 14.8 19.5 9.5C19.5 5.36 16.14 2 12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.8 12 22 12 22Z" fill="var(--lz-accent)"/>
+              <circle cx="12" cy="9.5" r="3.2" fill="var(--lz-surface-solid)"/>
+            </svg>
+            <span class="font-editorial text-lg font-bold tracking-tight" style="color: var(--lz-ink);">Locuz</span>
+          </button>
+
+          <!-- Search Input -->
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Busca calle, lugar o ciudad…"
+            autocomplete="off"
+            class="w-full min-w-0 bg-transparent text-sm focus:outline-none"
+            style="color: var(--lz-ink);"
+          />
+
+          <!-- Filters Toggle -->
+          <button
+            id="filters-toggle"
+            type="button"
+            class="flex items-center gap-1 shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+            style="background: var(--lz-surface-muted); color: var(--lz-ink);"
+            aria-expanded="false"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/>
+            </svg>
+            <span class="hidden sm:inline">Filtros</span>
+            <span id="filter-badge" class="hidden rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums" style="background: var(--lz-accent); color: var(--lz-accent-ink);"></span>
+          </button>
+        </div>
+
+        <!-- Search Autocomplete Dropdown -->
+        <div id="search-results" class="hidden mt-1.5 lz-panel rounded-2xl overflow-hidden py-1 text-sm"></div>
+
+        <!-- Filters Popover -->
+        <div id="filters-popover" class="hidden mt-1.5 lz-panel rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--lz-ink-faint);">Categoría</span>
+            <button id="filters-clear" type="button" class="text-xs font-semibold cursor-pointer hover:underline" style="color: var(--lz-accent);">Limpiar</button>
+          </div>
+          <div id="category-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="pt-2 border-t flex items-center justify-between text-xs" style="border-color: var(--lz-border); color: var(--lz-ink-faint);">
+            <span>Color del pin según época</span>
+            <span class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--lz-era-old);"></i>≤1940</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--lz-era-mid);"></i>41–65</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--lz-era-late);"></i>66+</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Active status pill -->
+        <div class="mt-2 flex items-center gap-2 text-xs">
+          <span class="lz-panel rounded-full px-3 py-1 font-medium tabular-nums" style="color: var(--lz-ink-soft);">
+            <span id="view-label">CDMX · Centro</span> · <strong id="visible-count" style="color: var(--lz-ink);">7</strong> fotos
+          </span>
+          <button
+            id="toggle-country-pill"
+            type="button"
+            class="lz-panel rounded-full px-3 py-1 font-medium transition hover:opacity-85 cursor-pointer"
+            style="color: var(--lz-accent);"
+          >
+            Ver todo México
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Primary Upload CTA & My Submissions -->
+      <div class="pointer-events-auto flex items-center gap-2 shrink-0">
+        <button
+          id="my-uploads-btn"
+          type="button"
+          class="hidden lz-panel rounded-2xl px-3 py-2.5 text-xs font-semibold items-center gap-1.5 cursor-pointer transition hover:opacity-90"
+        >
+          <span>Mis envíos</span>
+          <span id="my-uploads-count" class="rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums" style="background: var(--lz-accent-soft); color: var(--lz-accent);">0</span>
+        </button>
+
+        <button
+          id="open-upload-btn"
+          type="button"
+          class="rounded-2xl px-4 py-2.5 text-sm font-semibold shadow-lg transition cursor-pointer flex items-center gap-1.5"
+          style="background: var(--lz-accent); color: var(--lz-accent-ink);"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span class="hidden sm:inline">Subir foto</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== BOTTOM FLOATING CONTROLS ==================== -->
+    <!-- Bottom Left: Theme & Help -->
+    <div class="pointer-events-none absolute bottom-4 left-3 sm:left-4 z-20 flex flex-col items-start gap-2">
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button
+          id="theme-toggle"
+          type="button"
+          class="lz-panel rounded-xl px-2.5 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85"
+          title="Cambiar entre Atlas y Cuarto oscuro"
+        >
+          Cuarto oscuro
+        </button>
+        <button
+          id="help-toggle"
+          type="button"
+          class="lz-panel rounded-xl w-8 h-8 flex items-center justify-center text-xs font-bold cursor-pointer transition hover:opacity-85"
+          title="¿Qué es Locuz? Privacidad y guía"
+          aria-label="Ayuda y privacidad"
+        >
+          ?
+        </button>
+      </div>
+      <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-md opacity-80" style="background: var(--lz-surface); color: var(--lz-ink-faint);">
+        Prototipo · Clic derecho en el mapa para subir
+      </span>
+    </div>
+
+    <!-- Bottom Center: Floating Timeline -->
+    <div id="timeline-wrapper" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-9rem)] max-w-[460px] flex justify-center">
+      <!-- Mobile collapsed pill -->
+      <button
+        id="timeline-mobile-pill"
+        type="button"
+        class="pointer-events-auto sm:hidden lz-panel rounded-full px-4 py-2 text-xs font-semibold tabular-nums flex items-center gap-1.5 cursor-pointer"
+      >
+        <span style="color: var(--lz-ink-faint);">Época:</span>
+        <span id="timeline-pill-text">1910–1980</span>
+      </button>
+
+      <!-- Full timeline bar -->
+      <div id="timeline-bar" class="hidden sm:block pointer-events-auto w-full lz-panel rounded-2xl px-4 py-2.5">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold uppercase tracking-wider" style="color: var(--lz-ink-faint);">Línea del tiempo</span>
+            <span id="timeline-readout" class="font-editorial text-sm font-bold tabular-nums" style="color: var(--lz-ink);">1910 — 1980</span>
+          </div>
+          <button id="timeline-reset" type="button" class="hidden text-xs font-semibold cursor-pointer hover:underline" style="color: var(--lz-accent);">
+            Todas
+          </button>
+        </div>
+        <div class="dual-range flex items-center">
+          <div class="w-full h-1.5 rounded-full" style="background: var(--lz-border);"></div>
+          <div id="timeline-fill" class="absolute h-1.5 rounded-full pointer-events-none" style="background: var(--lz-accent); left: 0%; right: 0%;"></div>
+          <input id="year-min" type="range" min="1910" max="1980" step="1" value="1910" aria-label="Año inicial" />
+          <input id="year-max" type="range" min="1910" max="1980" step="1" value="1980" aria-label="Año final" />
+        </div>
+        <div class="flex justify-between text-xs tabular-nums mt-0.5" style="color: var(--lz-ink-faint);">
+          <span>1910</span>
+          <span>1930</span>
+          <span>1950</span>
+          <span>1970</span>
+          <span>1980</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Map Actions -->
+    <div class="pointer-events-none absolute bottom-4 right-3 sm:right-4 z-20 flex flex-col items-end gap-2">
+      <button
+        id="surprise-btn"
+        type="button"
+        class="pointer-events-auto lz-panel rounded-xl px-2.5 py-2 text-xs font-semibold cursor-pointer transition hover:opacity-85 flex items-center gap-1"
+        title="Viajar a una foto aleatoria"
+      >
+        <span aria-hidden="true">✦</span>
+        <span class="hidden sm:inline">Sorpréndeme</span>
+      </button>
+
+      <button
+        id="locate-btn"
+        type="button"
+        class="pointer-events-auto lz-panel rounded-xl w-9 h-9 flex items-center justify-center cursor-pointer transition hover:opacity-85"
+        title="Cerca de mí"
+        aria-label="Cerca de mí"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+        </svg>
+      </button>
+
+      <div class="pointer-events-auto lz-panel rounded-xl overflow-hidden flex flex-col">
+        <button id="zoom-in-btn" type="button" class="w-9 h-8 flex items-center justify-center text-base font-semibold cursor-pointer border-b transition hover:opacity-75" style="border-color: var(--lz-border);" aria-label="Acercar">+</button>
+        <button id="zoom-out-btn" type="button" class="w-9 h-8 flex items-center justify-center text-base font-semibold cursor-pointer transition hover:opacity-75" aria-label="Alejar">−</button>
+      </div>
+    </div>
+
+    <!-- ==================== RIGHT-CLICK CONTEXT MENU ==================== -->
+    <div id="context-menu" class="hidden fixed z-50 lz-panel rounded-xl py-1.5 min-w-[230px] text-sm">
+      <button id="ctx-upload-here" type="button" class="w-full text-left px-3.5 py-2 flex items-center gap-2 font-medium cursor-pointer transition" style="color: var(--lz-ink);">
+        <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold" style="background: var(--lz-accent); color: var(--lz-accent-ink);">+</span>
+        <span>Subir foto de este lugar</span>
+      </button>
+      <div id="ctx-coords" class="px-3.5 py-1 text-xs font-mono tabular-nums" style="color: var(--lz-ink-faint);"></div>
+    </div>
+
+    <!-- ==================== PHOTO DETAIL DRAWER / BOTTOM SHEET ==================== -->
+    <aside
+      id="photo-drawer"
+      class="lz-drawer fixed z-40 bottom-0 inset-x-0 max-h-[82vh] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[420px] rounded-t-3xl sm:rounded-none flex flex-col translate-y-full sm:translate-y-0 sm:translate-x-full"
+      style="background: var(--lz-surface-solid); border-top: 1px solid var(--lz-border); border-left: 1px solid var(--lz-border); box-shadow: var(--lz-shadow);"
+      aria-label="Detalle de fotografía"
+    >
+      <!-- Mobile grabber -->
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <div class="w-10 h-1 rounded-full" style="background: var(--lz-border);"></div>
+      </div>
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-5 py-3 border-b shrink-0" style="border-color: var(--lz-border);">
+        <div class="flex items-center gap-1.5">
+          <button id="prev-photo-btn" type="button" class="rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer transition" style="background: var(--lz-surface-muted); color: var(--lz-ink);">← Anterior</button>
+          <button id="next-photo-btn" type="button" class="rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer transition" style="background: var(--lz-surface-muted); color: var(--lz-ink);">Siguiente →</button>
+        </div>
+        <button id="close-drawer-btn" type="button" class="rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer" style="color: var(--lz-ink-soft);">Cerrar ✕</button>
+      </div>
+
+      <!-- Body -->
+      <div id="drawer-body" class="lz-scroll flex-1 overflow-y-auto p-5 space-y-4"></div>
+    </aside>
+
+    <!-- ==================== UPLOAD FLOW (3 STEPS, NO LOGIN) ==================== -->
+    <!-- Step 1 Bottom Floating Dock (so the map remains draggable!) -->
+    <div id="upload-step1-dock" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-[460px] lz-panel rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--lz-accent);">Paso 1 de 3 · Sin cuenta</p>
+          <h2 class="font-editorial text-lg font-bold">Elige ubicación y foto</h2>
+        </div>
+        <button id="cancel-upload-1" type="button" class="text-xs font-semibold px-2 py-1 rounded-lg cursor-pointer" style="color: var(--lz-ink-soft);">Cancelar</button>
+      </div>
+
+      <p class="text-xs font-mono tabular-nums px-3 py-1.5 rounded-lg" style="background: var(--lz-surface-muted); color: var(--lz-ink-soft);">
+        Punto seleccionado: <strong id="crosshair-coords" style="color: var(--lz-ink);">19.4352, -99.1412</strong>
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label class="flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer transition text-center" style="background: var(--lz-accent); color: var(--lz-accent-ink);">
+          <span>Elegir de mi dispositivo</span>
+          <input id="file-input" type="file" accept="image/*" class="hidden" />
+        </label>
+        <button id="use-sample-photo-btn" type="button" class="rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer transition border" style="background: var(--lz-surface-muted); border-color: var(--lz-border); color: var(--lz-ink);">
+          Probar con foto de ejemplo
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2 & 3 Modal (Privacy Editor + Express Form) -->
+    <div id="upload-modal-backdrop" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5" style="background: rgba(20, 17, 14, 0.62); backdrop-filter: blur(4px);">
+      <div class="lz-scroll w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-6 space-y-4" style="background: var(--lz-surface-solid); border: 1px solid var(--lz-border); box-shadow: var(--lz-shadow); color: var(--lz-ink);">
+        <!-- STEP 2: PRIVACY EDITOR -->
+        <div id="upload-step2" class="hidden space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--lz-accent);">Paso 2 de 3 · Privacidad</p>
+              <h2 class="font-editorial text-xl font-bold">Oculta caras o datos sensibles</h2>
+              <p class="text-xs mt-0.5" style="color: var(--lz-ink-soft);">Pasa el cursor o dedo sobre la imagen para pixelar. Todo ocurre en tu dispositivo.</p>
+            </div>
+            <button id="cancel-upload-2" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg cursor-pointer" style="color: var(--lz-ink-soft);">Cancelar</button>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl" style="background: var(--lz-surface-muted);">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-tool="pixel" class="tool-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer">Pixelar</button>
+              <button type="button" data-tool="blur-box" class="tool-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer">Bloque sólido</button>
+              <span class="mx-1 h-4 w-px" style="background: var(--lz-border);"></span>
+              <span class="text-xs" style="color: var(--lz-ink-faint);">Tamaño:</span>
+              <button type="button" data-size="18" class="size-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">S</button>
+              <button type="button" data-size="34" class="size-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">M</button>
+              <button type="button" data-size="56" class="size-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">L</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="editor-rotate" type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer border" style="background: var(--lz-surface-solid); border-color: var(--lz-border);">Rotar 90°</button>
+              <button id="editor-undo" type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer border" style="background: var(--lz-surface-solid); border-color: var(--lz-border);">Deshacer</button>
+            </div>
+          </div>
+
+          <!-- Canvas -->
+          <div class="flex items-center justify-center rounded-2xl overflow-hidden border p-2" style="background: var(--lz-bg); border-color: var(--lz-border); min-height: 260px;">
+            <canvas id="privacy-canvas" class="max-w-full max-h-[380px] rounded-lg cursor-crosshair shadow-sm" style="touch-action: none;"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p class="text-xs" style="color: var(--lz-ink-faint);">
+              Los metadatos EXIF se eliminarán automáticamente al exportar en WebP.
+            </p>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="back-to-step1" type="button" class="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer" style="background: var(--lz-surface-muted);">← Ubicación</button>
+              <button id="go-to-step3" type="button" class="rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer" style="background: var(--lz-accent); color: var(--lz-accent-ink);">Continuar →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: EXPRESS FORM -->
+        <form id="upload-step3" class="hidden space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--lz-accent);">Paso 3 de 3 · Casi listo</p>
+              <h2 class="font-editorial text-xl font-bold">Cuéntanos qué es esta foto</h2>
+            </div>
+            <button id="cancel-upload-3" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg cursor-pointer" style="color: var(--lz-ink-soft);">Cancelar</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start">
+            <img id="upload-preview-thumb" alt="Vista previa editada" class="w-full aspect-[4/3] object-cover rounded-xl border" style="border-color: var(--lz-border);" />
+            <div class="space-y-3">
+              <div>
+                <label for="input-title" class="block text-xs font-semibold mb-1">¿Qué lugar es? *</label>
+                <input id="input-title" type="text" required maxlength="100" placeholder="Ej. Nevería La Violeta en la esquina de Madero" class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none" style="background: var(--lz-bg); border-color: var(--lz-border); color: var(--lz-ink);" />
+              </div>
+
+              <div>
+                <label for="input-year" class="block text-xs font-semibold mb-1">¿De qué año aproximado? *</label>
+                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                  <button type="button" data-decade="1935" class="decade-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">1930s</button>
+                  <button type="button" data-decade="1945" class="decade-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">1940s</button>
+                  <button type="button" data-decade="1955" class="decade-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">1950s</button>
+                  <button type="button" data-decade="1965" class="decade-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">1960s</button>
+                  <button type="button" data-decade="1975" class="decade-btn rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer">1970s</button>
+                </div>
+                <input id="input-year" type="number" required min="1850" max="2026" value="1964" class="w-32 rounded-xl border px-3 py-1.5 text-sm tabular-nums focus:outline-none" style="background: var(--lz-bg); border-color: var(--lz-border); color: var(--lz-ink);" />
+              </div>
+
+              <div>
+                <span class="block text-xs font-semibold mb-1">Categoría *</span>
+                <div id="form-category-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <details class="rounded-xl border px-3.5 py-2.5 text-xs" style="border-color: var(--lz-border); background: var(--lz-surface-muted);">
+            <summary class="font-semibold cursor-pointer">Añadir historia o crédito (opcional)</summary>
+            <div class="mt-3 space-y-2.5">
+              <textarea id="input-desc" rows="2" maxlength="600" placeholder="¿Qué recuerdas de este lugar? ¿Qué hay ahí hoy?" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none" style="background: var(--lz-surface-solid); border-color: var(--lz-border); color: var(--lz-ink);"></textarea>
+              <input id="input-credit" type="text" maxlength="60" placeholder="Crédito opcional (si lo dejas vacío dirá Anónimo)" class="w-full rounded-lg border px-3 py-1.5 text-sm focus:outline-none" style="background: var(--lz-surface-solid); border-color: var(--lz-border); color: var(--lz-ink);" />
+            </div>
+          </details>
+
+          <label class="flex items-start gap-2 text-xs cursor-pointer" style="color: var(--lz-ink-soft);">
+            <input id="input-confirm" type="checkbox" required class="mt-0.5" style="accent-color: var(--lz-accent);" />
+            <span>Confirmo que esta foto es mía, de archivo familiar o de dominio público, y que oculté datos sensibles si era necesario.</span>
+          </label>
+
+          <!-- Simulated Turnstile -->
+          <div class="flex items-center justify-between rounded-xl border px-3.5 py-2 text-xs" style="border-color: var(--lz-border); background: var(--lz-bg);">
+            <span class="flex items-center gap-2 font-medium">
+              <span class="inline-flex w-4 h-4 rounded-full items-center justify-center text-xs font-bold" style="background: #15803d; color: #fff;">✓</span>
+              Verificación anti-bot completada
+            </span>
+            <span style="color: var(--lz-ink-faint);">Cloudflare Turnstile</span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <button id="back-to-step2" type="button" class="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer" style="background: var(--lz-surface-muted);">← Editar foto</button>
+            <button type="submit" class="rounded-xl px-5 py-2.5 text-sm font-semibold cursor-pointer shadow-md" style="background: var(--lz-accent); color: var(--lz-accent-ink);">Enviar a revisión</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== LIGHTBOX ==================== -->
+    <div id="lightbox" class="hidden fixed inset-0 z-50 items-center justify-center p-4" style="background: rgba(12, 10, 8, 0.92);">
+      <button id="close-lightbox" type="button" class="absolute top-4 right-4 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer" style="background: rgba(255,255,255,0.14); color: #fff;">Cerrar ✕</button>
+      <div class="max-w-4xl w-full flex flex-col items-center gap-3">
+        <img id="lightbox-img" alt="" class="max-h-[78vh] w-auto rounded-xl shadow-2xl border border-white/15" />
+        <p id="lightbox-caption" class="font-editorial text-base text-white/90 text-center"></p>
+      </div>
+    </div>
+
+    <!-- ==================== HELP MODAL ==================== -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4" style="background: rgba(20, 17, 14, 0.55); backdrop-filter: blur(4px);">
+      <div class="w-full max-w-md rounded-3xl p-6 space-y-3" style="background: var(--lz-surface-solid); border: 1px solid var(--lz-border); box-shadow: var(--lz-shadow); color: var(--lz-ink);">
+        <div class="flex items-center justify-between">
+          <h2 class="font-editorial text-xl font-bold">Sobre Locuz</h2>
+          <button id="close-help" type="button" class="text-xs font-semibold px-2 py-1 cursor-pointer" style="color: var(--lz-ink-soft);">Cerrar ✕</button>
+        </div>
+        <p class="text-sm leading-relaxed" style="color: var(--lz-ink-soft);">
+          Un mapa abierto para recordar cómo eran nuestras ciudades, negocios, fachadas y calles.
+        </p>
+        <ul class="space-y-2 text-xs leading-relaxed" style="color: var(--lz-ink-soft);">
+          <li><strong style="color: var(--lz-ink);">Sin cuentas:</strong> sube y explora de forma anónima.</li>
+          <li><strong style="color: var(--lz-ink);">Privacidad primero:</strong> las caras se pixelan en tu propio navegador y los metadatos EXIF se eliminan antes de subir.</li>
+          <li><strong style="color: var(--lz-ink);">Moderación previa:</strong> cada foto pasa por revisión antes de hacerse pública.</li>
+          <li><strong style="color: var(--lz-ink);">Tip:</strong> haz clic derecho en el mapa o arrastra una imagen encima para subir al instante.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ==================== MY SUBMISSIONS POPOVER ==================== -->
+    <div id="my-uploads-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4" style="background: rgba(20, 17, 14, 0.55); backdrop-filter: blur(4px);">
+      <div class="w-full max-w-md rounded-3xl p-5 space-y-3" style="background: var(--lz-surface-solid); border: 1px solid var(--lz-border); box-shadow: var(--lz-shadow); color: var(--lz-ink);">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-editorial text-lg font-bold">Mis envíos en este dispositivo</h2>
+            <p class="text-xs" style="color: var(--lz-ink-faint);">Guardados localmente, sin crear cuenta.</p>
+          </div>
+          <button id="close-my-uploads" type="button" class="text-xs font-semibold px-2 py-1 cursor-pointer" style="color: var(--lz-ink-soft);">Cerrar ✕</button>
+        </div>
+        <div id="my-uploads-list" class="space-y-2 max-h-72 overflow-y-auto lz-scroll"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST ==================== -->
+    <div id="toast" class="pointer-events-none hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 rounded-full px-4 py-2 text-xs font-semibold shadow-xl text-center max-w-[90vw]" style="background: var(--lz-ink); color: var(--lz-surface-solid);"></div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- Vintage archival SVG generator (no external images) ----------
+      function makeVintageSvg({ title, year, palette, scene }) {
+        const [sky, ground, dark, mid] = palette;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${sky}"/>
+              <stop offset="100%" stop-color="${ground}"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="540" fill="url(#g)"/>
+          <rect x="20" y="20" width="760" height="500" fill="none" stroke="${dark}" stroke-width="2" opacity="0.35"/>
+          <g fill="${dark}" opacity="0.18">
+            <rect x="40" y="240" width="140" height="220"/>
+            <rect x="620" y="220" width="140" height="240"/>
+          </g>
+          ${scene(dark, mid, sky)}
+          <rect x="40" y="458" width="720" height="4" fill="${dark}" opacity="0.45"/>
+          <text x="400" y="72" text-anchor="middle" font-family="Georgia, serif" font-size="18" letter-spacing="5" fill="${dark}" opacity="0.8">${year} · ARCHIVO</text>
+          <text x="400" y="498" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="${dark}">${title}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const CATEGORIES = [
+        { id: 'edificio', label: 'Edificio' },
+        { id: 'negocio', label: 'Negocio' },
+        { id: 'calle', label: 'Calle' },
+        { id: 'parque', label: 'Parque' },
+        { id: 'transporte', label: 'Transporte' },
+        { id: 'evento', label: 'Evento' },
+      ];
+
+      const PHOTOS = [
+        {
+          id: 'p1',
+          title: 'Tranvías en Avenida Juárez',
+          year: 1948,
+          yearLabel: '1948',
+          category: 'transporte',
+          address: 'Av. Juárez frente a la Alameda',
+          credit: 'Archivo familiar López',
+          description: 'Mañana despejada en la parada del tranvía eléctrico rumbo a Tacubaya. Aún se distinguen los toldos de lona de la papelería y los letreros pintados a mano en la esquina.',
+          x: 615, y: 580, lat: 19.4342, lng: -99.1441,
+          image: makeVintageSvg({
+            title: 'Avenida Juárez', year: '1948',
+            palette: ['#e9dec9', '#cbb795', '#3e2d1b', '#75593b'],
+            scene: (d, m, s) => `
+              <line x1="80" y1="220" x2="720" y2="220" stroke="${d}" stroke-width="2" opacity="0.6"/>
+              <line x1="400" y1="220" x2="400" y2="285" stroke="${d}" stroke-width="4"/>
+              <rect x="240" y="285" width="320" height="170" rx="18" fill="${m}" stroke="${d}" stroke-width="4"/>
+              <rect x="268" y="315" width="66" height="62" rx="6" fill="${s}" opacity="0.88"/>
+              <rect x="352" y="315" width="96" height="62" rx="6" fill="${s}" opacity="0.88"/>
+              <rect x="466" y="315" width="66" height="62" rx="6" fill="${s}" opacity="0.88"/>
+              <circle cx="400" cy="415" r="14" fill="${s}" opacity="0.9"/>
+            `
+          })
+        },
+        {
+          id: 'p2',
+          title: 'Palacio de Bellas Artes en obra',
+          year: 1931,
+          yearLabel: '1931',
+          category: 'edificio',
+          address: 'Eje Central y Av. Juárez',
+          credit: 'Colección H. Morales',
+          description: 'Andamios de madera rodeaban la cúpula metálica pocos años antes de la inauguración oficial. La explanada todavía tenía jardineras bajas y farolas de hierro.',
+          x: 730, y: 492, lat: 19.4352, lng: -99.1412,
+          image: makeVintageSvg({
+            title: 'Bellas Artes', year: '1931',
+            palette: ['#e4d8c0', '#bfa988', '#382919', '#6e573e'],
+            scene: (d, m, s) => `
+              <rect x="220" y="310" width="360" height="148" fill="${m}" stroke="${d}" stroke-width="3"/>
+              <path d="M295 310 Q400 175 505 310 Z" fill="${d}" opacity="0.82"/>
+              <rect x="265" y="365" width="46" height="93" rx="22" fill="${s}" opacity="0.8"/>
+              <rect x="338" y="350" width="124" height="108" rx="4" fill="${s}" opacity="0.82"/>
+              <rect x="489" y="365" width="46" height="93" rx="22" fill="${s}" opacity="0.8"/>
+              <g stroke="${d}" stroke-width="2" opacity="0.45">
+                <line x1="270" y1="210" x2="270" y2="310"/><line x1="530" y1="210" x2="530" y2="310"/>
+                <line x1="270" y1="245" x2="530" y2="245"/>
+              </g>
+            `
+          })
+        },
+        {
+          id: 'p3',
+          title: 'Palacio Postal y calle de Tacuba',
+          year: 1924,
+          yearLabel: 'c. 1924',
+          category: 'edificio',
+          address: 'Tacuba esq. Eje Central',
+          credit: 'Postal donada',
+          description: 'Postal en sepia enviada desde la ciudad en otoño de 1924. El pavimento era de adoquín y frente al acceso principal estacionaban los primeros automóviles de alquiler.',
+          x: 735, y: 332, lat: 19.4361, lng: -99.1404,
+          image: makeVintageSvg({
+            title: 'Palacio Postal', year: '1924',
+            palette: ['#e5d9c3', '#c2ae8f', '#3a2a19', '#70583c'],
+            scene: (d, m, s) => `
+              <rect x="210" y="210" width="380" height="248" fill="${m}" stroke="${d}" stroke-width="3"/>
+              <rect x="195" y="192" width="410" height="20" fill="${d}"/>
+              ${[240, 315, 390, 465, 525].map(x => `<rect x="${x}" y="248" width="36" height="58" rx="18" fill="${s}" opacity="0.85"/>`).join('')}
+              ${[240, 315, 390, 465, 525].map(x => `<rect x="${x}" y="352" width="36" height="106" rx="18" fill="${s}" opacity="0.82"/>`).join('')}
+            `
+          })
+        },
+        {
+          id: 'p4',
+          title: 'Kiosco y paseo dominical',
+          year: 1938,
+          yearLabel: '1938',
+          category: 'parque',
+          address: 'Alameda Central',
+          credit: 'Elena R.',
+          description: 'Cada domingo la banda tocaba al mediodía mientras las familias caminaban bajo los fresnos. Las bancas de hierro forjado rodeaban la glorieta de grava.',
+          x: 545, y: 486, lat: 19.4357, lng: -99.1444,
+          image: makeVintageSvg({
+            title: 'Alameda Central', year: '1938',
+            palette: ['#e6dfd0', '#c4b89f', '#3b3022', '#6b5a42'],
+            scene: (d, m, s) => `
+              <circle cx="195" cy="325" r="88" fill="${d}" opacity="0.22"/>
+              <circle cx="605" cy="325" r="88" fill="${d}" opacity="0.22"/>
+              <path d="M275 305 Q400 195 525 305 Z" fill="${d}" opacity="0.84"/>
+              <rect x="305" y="305" width="12" height="110" fill="${m}"/>
+              <rect x="394" y="305" width="12" height="110" fill="${m}"/>
+              <rect x="483" y="305" width="12" height="110" fill="${m}"/>
+              <rect x="260" y="415" width="280" height="43" rx="4" fill="${d}" opacity="0.78"/>
+            `
+          })
+        },
+        {
+          id: 'p5',
+          title: 'Café y pastelería La Blanca',
+          year: 1955,
+          yearLabel: '1955',
+          category: 'negocio',
+          address: 'Av. 5 de Mayo, Centro',
+          credit: 'Anónimo',
+          description: 'Escaparate iluminado con pan dulce y café lechero al atardecer. Punto de reunión de oficinistas y periodistas después de cerrar edición.',
+          x: 912, y: 485, lat: 19.4345, lng: -99.1378,
+          image: makeVintageSvg({
+            title: 'Café La Blanca', year: '1955',
+            palette: ['#e2dbd0', '#beb29f', '#352b20', '#695742'],
+            scene: (d, m, s) => `
+              <rect x="210" y="230" width="380" height="228" fill="${m}" stroke="${d}" stroke-width="3"/>
+              <rect x="235" y="268" width="330" height="46" rx="6" fill="${s}"/>
+              <text x="400" y="299" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold" letter-spacing="4" fill="${d}">LA BLANCA</text>
+              <rect x="245" y="340" width="135" height="90" fill="${s}" opacity="0.86"/>
+              <rect x="420" y="340" width="135" height="90" fill="${s}" opacity="0.86"/>
+            `
+          })
+        },
+        {
+          id: 'p6',
+          title: 'Cine Rex y fuente de sodas',
+          year: 1962,
+          yearLabel: 'Década de 1960',
+          category: 'negocio',
+          address: 'Calle Madero, cerca del Eje',
+          credit: 'Archivo Soto',
+          description: 'Marquesina encendida en estreno de domingo por la tarde. El local vecino vendía malteadas y discos de acetato hasta finales de los setenta.',
+          x: 865, y: 582, lat: 19.4335, lng: -99.1391,
+          image: makeVintageSvg({
+            title: 'Cine Rex', year: '1962',
+            palette: ['#e0d8cc', '#b8a993', '#322619', '#6b5338'],
+            scene: (d, m, s) => `
+              <rect x="225" y="210" width="350" height="248" fill="${m}"/>
+              <rect x="180" y="280" width="440" height="62" rx="8" fill="${d}"/>
+              <rect x="200" y="293" width="400" height="36" rx="5" fill="${s}"/>
+              <text x="400" y="319" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold" letter-spacing="8" fill="${d}">CINE REX</text>
+              <rect x="305" y="370" width="58" height="88" fill="${s}" opacity="0.8"/>
+              <rect x="371" y="370" width="58" height="88" fill="${s}" opacity="0.8"/>
+              <rect x="437" y="370" width="58" height="88" fill="${s}" opacity="0.8"/>
+            `
+          })
+        },
+        {
+          id: 'p7',
+          title: 'Feria y desfile en el Zócalo',
+          year: 1971,
+          yearLabel: '1971',
+          category: 'evento',
+          address: 'Plaza de la Constitución',
+          credit: 'M. Castellanos',
+          description: 'Tarde soleada en la plancha principal con puestos de artesanías y banderines de papel. Se alcanza a ver el tránsito de autos clásicos alrededor de la plaza.',
+          x: 1175, y: 575, lat: 19.4326, lng: -99.1332,
+          image: makeVintageSvg({
+            title: 'Plaza de la Constitución', year: '1971',
+            palette: ['#e8dfd1', '#c7b8a0', '#3d2e1e', '#7c6042'],
+            scene: (d, m, s) => `
+              <rect x="150" y="270" width="500" height="188" fill="${m}" opacity="0.65"/>
+              <line x1="400" y1="150" x2="400" y2="458" stroke="${d}" stroke-width="5"/>
+              <path d="M400 156 L510 176 L400 206 Z" fill="${d}" opacity="0.85"/>
+              <path d="M120 260 Q260 320 400 260 Q540 320 680 260" fill="none" stroke="${d}" stroke-width="2.5" stroke-dasharray="8 8"/>
+            `
+          })
+        },
+      ];
+
+      // ---------- State ----------
+      const state = {
+        mode: 'city', // 'city' | 'country'
+        panX: 0,
+        panY: 0,
+        zoom: 1,
+        selectedCategory: null,
+        yearMin: 1910,
+        yearMax: 1980,
+        selectedPhotoId: null,
+        theme: 'atlas',
+        uploading: false,
+        uploadCoords: { x: 760, y: 520, lat: 19.4348, lng: -99.1408 },
+        formCategory: 'negocio',
+        myUploads: [],
+        tool: 'pixel',
+        brushSize: 34,
+        undoStack: [],
+        toastTimer: null,
+      };
+
+      // ---------- DOM refs ----------
+      const app = document.getElementById('app');
+      const viewport = document.getElementById('map-viewport');
+      const cityStage = document.getElementById('city-stage');
+      const countryStage = document.getElementById('country-stage');
+      const cityPinsEl = document.getElementById('city-pins');
+      const ghostPinsEl = document.getElementById('ghost-pins');
+      const visibleCountEl = document.getElementById('visible-count');
+      const viewLabelEl = document.getElementById('view-label');
+      const toggleCountryPill = document.getElementById('toggle-country-pill');
+      const drawer = document.getElementById('photo-drawer');
+      const drawerBody = document.getElementById('drawer-body');
+      const searchInput = document.getElementById('search-input');
+      const searchResults = document.getElementById('search-results');
+      const filtersToggle = document.getElementById('filters-toggle');
+      const filtersPopover = document.getElementById('filters-popover');
+      const filterBadge = document.getElementById('filter-badge');
+      const categoryChips = document.getElementById('category-chips');
+      const yearMinInput = document.getElementById('year-min');
+      const yearMaxInput = document.getElementById('year-max');
+      const timelineFill = document.getElementById('timeline-fill');
+      const timelineReadout = document.getElementById('timeline-readout');
+      const timelinePillText = document.getElementById('timeline-pill-text');
+      const timelineReset = document.getElementById('timeline-reset');
+      const timelineBar = document.getElementById('timeline-bar');
+      const timelineMobilePill = document.getElementById('timeline-mobile-pill');
+      const contextMenu = document.getElementById('context-menu');
+      const ctxCoords = document.getElementById('ctx-coords');
+      const uploadCrosshair = document.getElementById('upload-crosshair');
+      const uploadStep1Dock = document.getElementById('upload-step1-dock');
+      const crosshairCoordsEl = document.getElementById('crosshair-coords');
+      const uploadBackdrop = document.getElementById('upload-modal-backdrop');
+      const uploadStep2 = document.getElementById('upload-step2');
+      const uploadStep3 = document.getElementById('upload-step3');
+      const dropOverlay = document.getElementById('drop-overlay');
+      const canvas = document.getElementById('privacy-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const toastEl = document.getElementById('toast');
+      const myUploadsBtn = document.getElementById('my-uploads-btn');
+      const myUploadsCount = document.getElementById('my-uploads-count');
+      const myUploadsModal = document.getElementById('my-uploads-modal');
+      const myUploadsList = document.getElementById('my-uploads-list');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+
+      // ---------- Helpers ----------
+      function eraColor(year) {
+        if (year <= 1940) return 'var(--lz-era-old)';
+        if (year <= 1965) return 'var(--lz-era-mid)';
+        return 'var(--lz-era-late)';
+      }
+
+      function categoryLabel(id) {
+        return CATEGORIES.find((c) => c.id === id)?.label ?? id;
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3200);
+      }
+
+      function stageToLatLng(x, y) {
+        const lat = 19.4352 - (y - 520) * 0.000018;
+        const lng = -99.1412 + (x - 730) * 0.000019;
+        return { lat, lng };
+      }
+
+      function applyStageTransform() {
+        cityStage.style.transform = `translate(-50%, -50%) translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        // Update upload crosshair coordinates when active
+        if (state.uploading) {
+          const cx = 800 - state.panX / state.zoom;
+          const cy = 540 - state.panY / state.zoom;
+          const { lat, lng } = stageToLatLng(cx, cy);
+          state.uploadCoords = { x: cx, y: cy, lat, lng };
+          crosshairCoordsEl.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        }
+      }
+
+      function getFilteredPhotos() {
+        return PHOTOS.filter((p) => {
+          if (state.selectedCategory && p.category !== state.selectedCategory) return false;
+          if (p.year < state.yearMin || p.year > state.yearMax) return false;
+          return true;
+        });
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        if (mode === 'country') {
+          cityStage.classList.add('hidden');
+          countryStage.classList.remove('hidden');
+          countryStage.classList.add('flex');
+          viewLabelEl.textContent = 'México';
+          visibleCountEl.textContent = '16';
+          toggleCountryPill.textContent = 'Entrar a CDMX';
+          closeDrawer();
+        } else {
+          countryStage.classList.add('hidden');
+          countryStage.classList.remove('flex');
+          cityStage.classList.remove('hidden');
+          viewLabelEl.textContent = 'CDMX · Centro';
+          toggleCountryPill.textContent = 'Ver todo México';
+          updateVisiblePins();
+        }
+      }
+
+      // ---------- Render Polaroid Pins ----------
+      function renderCityPins() {
+        cityPinsEl.innerHTML = '';
+        for (const p of PHOTOS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.photoId = p.id;
+          btn.className = 'lz-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-full flex flex-col items-center cursor-pointer focus:outline-none';
+          btn.style.left = `${p.x}px`;
+          btn.style.top = `${p.y}px`;
+          btn.title = `${p.title} (${p.yearLabel})`;
+          btn.innerHTML = `
+            <div class="p-1 pb-1.5 rounded-lg shadow-md flex flex-col items-center" style="background: var(--lz-surface-solid); border: 2px solid ${eraColor(p.year)}; width: 74px;">
+              <img src="${p.image}" alt="" class="w-full h-11 object-cover rounded-sm" draggable="false" />
+              <span class="mt-1 text-xs font-bold leading-none tabular-nums" style="color: var(--lz-ink);">${p.year}</span>
+            </div>
+            <div class="w-0 h-0 -mt-px" style="border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid ${eraColor(p.year)};"></div>
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.uploading) return;
+            openPhoto(p.id);
+          });
+          cityPinsEl.appendChild(btn);
+        }
+        updateVisiblePins();
+      }
+
+      function updateVisiblePins() {
+        const visibleIds = new Set(getFilteredPhotos().map((p) => p.id));
+        for (const el of cityPinsEl.querySelectorAll('.lz-pin')) {
+          const id = el.dataset.photoId;
+          el.classList.toggle('is-hidden', !visibleIds.has(id));
+          el.classList.toggle('is-selected', id === state.selectedPhotoId);
+        }
+        if (state.mode === 'city') {
+          visibleCountEl.textContent = String(visibleIds.size);
+        }
+      }
+
+      function renderGhostPins() {
+        ghostPinsEl.innerHTML = '';
+        for (const item of state.myUploads) {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'lz-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-full flex flex-col items-center cursor-pointer';
+          el.style.left = `${item.x}px`;
+          el.style.top = `${item.y}px`;
+          el.innerHTML = `
+            <div class="p-1 pb-1.5 rounded-lg shadow-md flex flex-col items-center opacity-90" style="background: var(--lz-surface-solid); border: 2px dashed var(--lz-accent); width: 80px;">
+              <img src="${item.image}" alt="" class="w-full h-11 object-cover rounded-sm" draggable="false" />
+              <span class="mt-1 text-xs font-semibold leading-none" style="color: var(--lz-accent);">En revisión</span>
+            </div>
+            <div class="w-0 h-0 -mt-px" style="border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--lz-accent);"></div>
+          `;
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showToast(`"${item.title}" (${item.year}) está en revisión. Solo tú la ves en este dispositivo.`);
+          });
+          ghostPinsEl.appendChild(el);
+        }
+        myUploadsCount.textContent = String(state.myUploads.length);
+        myUploadsBtn.classList.toggle('hidden', state.myUploads.length === 0);
+        myUploadsBtn.classList.toggle('flex', state.myUploads.length > 0);
+      }
+
+      // ---------- Photo Drawer ----------
+      function openPhoto(id) {
+        const photo = PHOTOS.find((p) => p.id === id);
+        if (!photo) return;
+        if (state.mode !== 'city') setMode('city');
+        state.selectedPhotoId = id;
+
+        // Smoothly nudge map slightly toward pin (accounting for drawer on desktop)
+        const offsetX = window.innerWidth >= 640 ? -170 : 0;
+        state.panX = (800 - photo.x) * state.zoom + offsetX;
+        state.panY = (540 - photo.y) * state.zoom;
+        cityStage.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+        applyStageTransform();
+        setTimeout(() => { cityStage.style.transition = ''; }, 440);
+
+        const nearby = PHOTOS.filter((p) => p.id !== id).slice(0, 3);
+        drawerBody.innerHTML = `
+          <button type="button" id="open-lightbox-btn" class="group relative block w-full overflow-hidden rounded-2xl border cursor-zoom-in" style="border-color: var(--lz-border); background: var(--lz-bg);">
+            <img src="${photo.image}" alt="${photo.title}" class="w-full aspect-[3/2] object-cover transition duration-300 group-hover:scale-[1.02]" />
+            <span class="absolute bottom-2.5 right-2.5 rounded-lg px-2 py-1 text-xs font-semibold opacity-0 group-hover:opacity-100 transition" style="background: rgba(20,17,14,0.75); color: #fff;">Ampliar</span>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="rounded-full px-2.5 py-0.5 tabular-nums" style="background: ${eraColor(photo.year)}; color: var(--lz-accent-ink);">${photo.yearLabel}</span>
+            <span class="rounded-full px-2.5 py-0.5 border" style="background: var(--lz-surface-muted); border-color: var(--lz-border); color: var(--lz-ink-soft);">${categoryLabel(photo.category)}</span>
+          </div>
+
+          <div>
+            <h2 class="font-editorial text-2xl leading-tight font-bold">${photo.title}</h2>
+            <p class="mt-1 text-xs font-medium" style="color: var(--lz-ink-faint);">${photo.address}</p>
+          </div>
+
+          <p class="text-sm leading-relaxed" style="color: var(--lz-ink-soft);">${photo.description}</p>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="btn-share" class="rounded-xl py-2 px-2 text-xs font-semibold border cursor-pointer transition" style="background: var(--lz-surface-muted); border-color: var(--lz-border);">Compartir</button>
+            <button type="button" id="btn-today" class="rounded-xl py-2 px-2 text-xs font-semibold border cursor-pointer transition" style="background: var(--lz-surface-muted); border-color: var(--lz-border);">Ver hoy</button>
+            <button type="button" id="btn-report" class="rounded-xl py-2 px-2 text-xs font-semibold border cursor-pointer transition" style="background: var(--lz-surface-muted); border-color: var(--lz-border);">Reportar</button>
+          </div>
+
+          <div id="report-box" class="hidden rounded-xl border p-3 space-y-2 text-xs" style="border-color: var(--lz-border); background: var(--lz-bg);">
+            <p class="font-semibold">¿Por qué quieres reportar esta foto?</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${['Privacidad', 'Derechos', 'Ubicación errónea', 'Inapropiada'].map((r) => `<button type="button" data-report-reason="${r}" class="rounded-lg px-2.5 py-1 font-medium border cursor-pointer" style="background: var(--lz-surface-solid); border-color: var(--lz-border);">${r}</button>`).join('')}
+            </div>
+          </div>
+
+          <dl class="grid grid-cols-2 gap-3 pt-3 border-t text-xs" style="border-color: var(--lz-border);">
+            <div>
+              <dt class="font-semibold uppercase tracking-wider" style="color: var(--lz-ink-faint);">Crédito</dt>
+              <dd class="mt-0.5 font-medium">${photo.credit}</dd>
+            </div>
+            <div>
+              <dt class="font-semibold uppercase tracking-wider" style="color: var(--lz-ink-faint);">Coordenadas</dt>
+              <dd class="mt-0.5 font-mono tabular-nums">${photo.lat.toFixed(4)}, ${photo.lng.toFixed(4)}</dd>
+            </div>
+          </dl>
+
+          <div class="pt-3 border-t space-y-2" style="border-color: var(--lz-border);">
+            <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--lz-ink-faint);">Cerca de aquí</p>
+            <div class="grid grid-cols-3 gap-2">
+              ${nearby.map((n) => `
+                <button type="button" data-nearby-id="${n.id}" class="text-left group cursor-pointer">
+                  <img src="${n.image}" alt="" class="w-full h-14 object-cover rounded-lg border transition group-hover:opacity-85" style="border-color: var(--lz-border);" />
+                  <p class="mt-1 text-xs font-semibold truncate">${n.year}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        drawerBody.querySelector('#open-lightbox-btn').addEventListener('click', () => {
+          lightboxImg.src = photo.image;
+          lightboxImg.alt = photo.title;
+          lightboxCaption.textContent = `${photo.title} — ${photo.yearLabel} (${photo.address})`;
+          lightbox.classList.remove('hidden');
+          lightbox.classList.add('flex');
+        });
+        drawerBody.querySelector('#btn-share').addEventListener('click', () => {
+          showToast(`Enlace copiado: locuz.app/?foto=${photo.id}`);
+        });
+        drawerBody.querySelector('#btn-today').addEventListener('click', () => {
+          showToast(`Abrirá Street View en ${photo.lat.toFixed(4)}, ${photo.lng.toFixed(4)}`);
+        });
+        drawerBody.querySelector('#btn-report').addEventListener('click', () => {
+          drawerBody.querySelector('#report-box').classList.toggle('hidden');
+        });
+        drawerBody.querySelectorAll('[data-report-reason]').forEach((b) => {
+          b.addEventListener('click', () => {
+            drawerBody.querySelector('#report-box').classList.add('hidden');
+            showToast(`Reporte enviado (${b.dataset.reportReason}). Gracias por cuidar el archivo.`);
+          });
+        });
+        drawerBody.querySelectorAll('[data-nearby-id]').forEach((b) => {
+          b.addEventListener('click', () => openPhoto(b.dataset.nearbyId));
+        });
+
+        drawer.classList.remove('translate-y-full', 'sm:translate-x-full');
+        updateVisiblePins();
+      }
+
+      function closeDrawer() {
+        state.selectedPhotoId = null;
+        drawer.classList.add('translate-y-full', 'sm:translate-x-full');
+        updateVisiblePins();
+      }
+
+      function stepPhoto(dir) {
+        const list = getFilteredPhotos();
+        if (!list.length) return;
+        const idx = list.findIndex((p) => p.id === state.selectedPhotoId);
+        const next = list[(idx + dir + list.length) % list.length];
+        openPhoto(next.id);
+      }
+
+      // ---------- Filters & Search ----------
+      function renderCategoryChips() {
+        categoryChips.innerHTML = '';
+        for (const cat of CATEGORIES) {
+          const active = state.selectedCategory === cat.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer border transition';
+          btn.style.background = active ? 'var(--lz-accent)' : 'var(--lz-surface-muted)';
+          btn.style.color = active ? 'var(--lz-accent-ink)' : 'var(--lz-ink)';
+          btn.style.borderColor = active ? 'var(--lz-accent)' : 'var(--lz-border)';
+          btn.textContent = cat.label;
+          btn.addEventListener('click', () => {
+            state.selectedCategory = active ? null : cat.id;
+            filterBadge.classList.toggle('hidden', !state.selectedCategory);
+            filterBadge.textContent = state.selectedCategory ? '1' : '';
+            renderCategoryChips();
+            updateVisiblePins();
+          });
+          categoryChips.appendChild(btn);
+        }
+      }
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          searchResults.classList.add('hidden');
+          return;
+        }
+        const matches = PHOTOS.filter(
+          (p) => p.title.toLowerCase().includes(q) || p.address.toLowerCase().includes(q) || String(p.year).includes(q)
+        );
+        if (!matches.length) {
+          searchResults.innerHTML = `<p class="px-3.5 py-2.5 text-xs" style="color: var(--lz-ink-faint);">Sin resultados en este prototipo. Prueba "Alameda", "Cine" o "1948".</p>`;
+        } else {
+          searchResults.innerHTML = matches.map((p) => `
+            <button type="button" data-search-id="${p.id}" class="w-full text-left px-3.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition hover:opacity-80">
+              <span class="truncate font-medium">${p.title}</span>
+              <span class="text-xs tabular-nums shrink-0" style="color: var(--lz-ink-faint);">${p.year}</span>
+            </button>
+          `).join('');
+          searchResults.querySelectorAll('[data-search-id]').forEach((b) => {
+            b.addEventListener('click', () => {
+              searchResults.classList.add('hidden');
+              searchInput.value = '';
+              openPhoto(b.dataset.searchId);
+            });
+          });
+        }
+        searchResults.classList.remove('hidden');
+      });
+
+      // ---------- Timeline ----------
+      function syncTimeline() {
+        let min = Number(yearMinInput.value);
+        let max = Number(yearMaxInput.value);
+        if (min > max) {
+          [min, max] = [max, min];
+        }
+        state.yearMin = min;
+        state.yearMax = max;
+        const pctMin = ((min - 1910) / 70) * 100;
+        const pctMax = ((max - 1910) / 70) * 100;
+        timelineFill.style.left = `${pctMin}%`;
+        timelineFill.style.right = `${100 - pctMax}%`;
+        timelineReadout.textContent = `${min} — ${max}`;
+        timelinePillText.textContent = `${min}–${max}`;
+        timelineReset.classList.toggle('hidden', min === 1910 && max === 1980);
+        updateVisiblePins();
+      }
+      yearMinInput.addEventListener('input', syncTimeline);
+      yearMaxInput.addEventListener('input', syncTimeline);
+      timelineReset.addEventListener('click', () => {
+        yearMinInput.value = '1910';
+        yearMaxInput.value = '1980';
+        syncTimeline();
+      });
+      timelineMobilePill.addEventListener('click', () => {
+        timelineBar.classList.toggle('hidden');
+        timelineMobilePill.classList.toggle('hidden');
+      });
+
+      // ---------- Map Drag / Pan ----------
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let originPanX = 0;
+      let originPanY = 0;
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || state.mode !== 'city') return;
+        if (e.target.closest('button')) return;
+        dragging = true;
+        viewport.classList.add('is-dragging');
+        startX = e.clientX;
+        startY = e.clientY;
+        originPanX = state.panX;
+        originPanY = state.panY;
+        contextMenu.classList.add('hidden');
+        searchResults.classList.add('hidden');
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        state.panX = Math.max(-420, Math.min(420, originPanX + (e.clientX - startX)));
+        state.panY = Math.max(-280, Math.min(280, originPanY + (e.clientY - startY)));
+        applyStageTransform();
+      });
+      window.addEventListener('pointerup', () => {
+        dragging = false;
+        viewport.classList.remove('is-dragging');
+      });
+
+      // Right-click context menu on map
+      let pendingCtxPoint = { x: 800, y: 540 };
+      viewport.addEventListener('contextmenu', (e) => {
+        if (state.mode !== 'city') return;
+        e.preventDefault();
+        const rect = cityStage.getBoundingClientRect();
+        const sx = (e.clientX - rect.left) / state.zoom;
+        const sy = (e.clientY - rect.top) / state.zoom;
+        pendingCtxPoint = { x: sx, y: sy };
+        const { lat, lng } = stageToLatLng(sx, sy);
+        ctxCoords.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        contextMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 245)}px`;
+        contextMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 90)}px`;
+        contextMenu.classList.remove('hidden');
+      });
+
+      document.getElementById('ctx-upload-here').addEventListener('click', () => {
+        contextMenu.classList.add('hidden');
+        state.panX = (800 - pendingCtxPoint.x) * state.zoom;
+        state.panY = (540 - pendingCtxPoint.y) * state.zoom;
+        applyStageTransform();
+        startUploadStep1();
+      });
+
+      // Drag & drop image onto map
+      let dragDepth = 0;
+      app.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          dragDepth++;
+          dropOverlay.classList.remove('hidden');
+          dropOverlay.classList.add('flex');
+        }
+      });
+      app.addEventListener('dragover', (e) => e.preventDefault());
+      app.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          dropOverlay.classList.add('hidden');
+          dropOverlay.classList.remove('flex');
+        }
+      });
+      app.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropOverlay.classList.add('hidden');
+        dropOverlay.classList.remove('flex');
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+          if (state.mode !== 'city') setMode('city');
+          closeDrawer();
+          loadFileIntoEditor(file);
+        }
+      });
+
+      // ---------- Upload Flow + Real Privacy Canvas Editor ----------
+      function startUploadStep1() {
+        if (state.mode !== 'city') setMode('city');
+        closeDrawer();
+        filtersPopover.classList.add('hidden');
+        state.uploading = true;
+        uploadCrosshair.classList.remove('hidden');
+        uploadCrosshair.classList.add('flex');
+        uploadStep1Dock.classList.remove('hidden');
+        document.getElementById('timeline-wrapper').classList.add('hidden');
+        applyStageTransform();
+      }
+
+      function cancelUpload() {
+        state.uploading = false;
+        uploadCrosshair.classList.add('hidden');
+        uploadCrosshair.classList.remove('flex');
+        uploadStep1Dock.classList.add('hidden');
+        uploadBackdrop.classList.add('hidden');
+        uploadBackdrop.classList.remove('flex');
+        uploadStep2.classList.add('hidden');
+        uploadStep3.classList.add('hidden');
+        document.getElementById('timeline-wrapper').classList.remove('hidden');
+      }
+
+      function openEditorModal() {
+        uploadCrosshair.classList.add('hidden');
+        uploadCrosshair.classList.remove('flex');
+        uploadStep1Dock.classList.add('hidden');
+        uploadStep3.classList.add('hidden');
+        uploadStep2.classList.remove('hidden');
+        uploadBackdrop.classList.remove('hidden');
+        uploadBackdrop.classList.add('flex');
+        syncEditorToolbar();
+      }
+
+      function drawSampleEditablePhoto() {
+        canvas.width = 640;
+        canvas.height = 420;
+        const grad = ctx.createLinearGradient(0, 0, 0, 420);
+        grad.addColorStop(0, '#e5d9c3');
+        grad.addColorStop(1, '#bfa988');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 420);
+
+        // Storefront
+        ctx.fillStyle = '#6f583e';
+        ctx.fillRect(70, 80, 500, 260);
+        ctx.fillStyle = '#f2eadb';
+        ctx.fillRect(150, 108, 340, 42);
+        ctx.fillStyle = '#3b2c1c';
+        ctx.font = 'bold 22px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('NEVERÍA LA VIOLETA', 320, 136);
+
+        // Windows
+        ctx.fillStyle = '#dfd3bc';
+        ctx.fillRect(110, 175, 160, 110);
+        ctx.fillRect(370, 175, 160, 110);
+
+        // Sidewalk
+        ctx.fillStyle = '#8b775f';
+        ctx.fillRect(0, 340, 640, 80);
+
+        // Two stylized faces (so user can test pixelating them!)
+        const drawPerson = (px, py) => {
+          ctx.fillStyle = '#3f3021';
+          ctx.beginPath();
+          ctx.roundRect(px - 26, py + 24, 52, 95, 14);
+          ctx.fill();
+          ctx.fillStyle = '#d8b796';
+          ctx.beginPath();
+          ctx.arc(px, py, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2116';
+          ctx.beginPath();
+          ctx.arc(px - 8, py - 4, 3, 0, Math.PI * 2);
+          ctx.arc(px + 8, py - 4, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px, py + 5, 7, 0.1, Math.PI - 0.1);
+          ctx.strokeStyle = '#2d2116';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        };
+        drawPerson(225, 250);
+        drawPerson(305, 260);
+
+        // Vintage car & license plate
+        ctx.fillStyle = '#4e3c2a';
+        ctx.beginPath();
+        ctx.roundRect(390, 290, 175, 62, 16);
+        ctx.fill();
+        ctx.fillStyle = '#f8f3e8';
+        ctx.fillRect(444, 322, 68, 20);
+        ctx.fillStyle = '#2a2016';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('DF-482-A', 478, 336);
+
+        // Subtle helper hint tag
+        ctx.fillStyle = 'rgba(42, 32, 22, 0.65)';
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText('↑ Prueba pixelando las caras o la placa ↑', 320, 400);
+
+        state.undoStack = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+        openEditorModal();
+      }
+
+      function loadFileIntoEditor(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 760;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            state.undoStack = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+            openEditorModal();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function syncEditorToolbar() {
+        document.querySelectorAll('.tool-btn').forEach((b) => {
+          const active = b.dataset.tool === state.tool;
+          b.style.background = active ? 'var(--lz-accent)' : 'var(--lz-surface-solid)';
+          b.style.color = active ? 'var(--lz-accent-ink)' : 'var(--lz-ink)';
+        });
+        document.querySelectorAll('.size-btn').forEach((b) => {
+          const active = Number(b.dataset.size) === state.brushSize;
+          b.style.background = active ? 'var(--lz-accent)' : 'var(--lz-surface-solid)';
+          b.style.color = active ? 'var(--lz-accent-ink)' : 'var(--lz-ink)';
+        });
+      }
+
+      function applyBrushAt(cx, cy) {
+        const r = state.brushSize;
+        const x0 = Math.max(0, Math.floor(cx - r));
+        const y0 = Math.max(0, Math.floor(cy - r));
+        const w = Math.min(canvas.width - x0, r * 2);
+        const h = Math.min(canvas.height - y0, r * 2);
+        if (w <= 0 || h <= 0) return;
+
+        if (state.tool === 'blur-box') {
+          ctx.fillStyle = '#241c15';
+          ctx.fillRect(x0, y0, w, h);
+          return;
+        }
+        // Pixelate block average
+        const block = Math.max(8, Math.round(r / 3.2));
+        const imgData = ctx.getImageData(x0, y0, w, h);
+        const d = imgData.data;
+        for (let by = 0; by < h; by += block) {
+          for (let bx = 0; bx < w; bx += block) {
+            let sr = 0, sg = 0, sb = 0, count = 0;
+            for (let y = by; y < Math.min(by + block, h); y++) {
+              for (let x = bx; x < Math.min(bx + block, w); x++) {
+                const i = (y * w + x) * 4;
+                sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; count++;
+              }
+            }
+            const ar = Math.round(sr / count);
+            const ag = Math.round(sg / count);
+            const ab = Math.round(sb / count);
+            ctx.fillStyle = `rgb(${ar},${ag},${ab})`;
+            ctx.fillRect(x0 + bx, y0 + by, Math.min(block, w - bx), Math.min(block, h - by));
+          }
+        }
+      }
+
+      let painting = false;
+      function canvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+        };
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        painting = true;
+        canvas.setPointerCapture(e.pointerId);
+        state.undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        if (state.undoStack.length > 20) state.undoStack.shift();
+        const pt = canvasPoint(e);
+        applyBrushAt(pt.x, pt.y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!painting) return;
+        const pt = canvasPoint(e);
+        applyBrushAt(pt.x, pt.y);
+      });
+      canvas.addEventListener('pointerup', () => { painting = false; });
+
+      document.getElementById('editor-undo').addEventListener('click', () => {
+        if (state.undoStack.length > 1) {
+          const prev = state.undoStack.pop();
+          canvas.width = prev.width;
+          canvas.height = prev.height;
+          ctx.putImageData(prev, 0, 0);
+        } else if (state.undoStack.length === 1) {
+          const base = state.undoStack[0];
+          canvas.width = base.width;
+          canvas.height = base.height;
+          ctx.putImageData(base, 0, 0);
+        }
+      });
+
+      document.getElementById('editor-rotate').addEventListener('click', () => {
+        state.undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        const temp = document.createElement('canvas');
+        temp.width = canvas.height;
+        temp.height = canvas.width;
+        const tctx = temp.getContext('2d');
+        tctx.translate(temp.width / 2, temp.height / 2);
+        tctx.rotate(Math.PI / 2);
+        tctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+        canvas.width = temp.width;
+        canvas.height = temp.height;
+        ctx.drawImage(temp, 0, 0);
+      });
+
+      document.querySelectorAll('.tool-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.tool = b.dataset.tool; syncEditorToolbar(); });
+      });
+      document.querySelectorAll('.size-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.brushSize = Number(b.dataset.size); syncEditorToolbar(); });
+      });
+
+      // Form category chips
+      const formCatChips = document.getElementById('form-category-chips');
+      function renderFormCategoryChips() {
+        formCatChips.innerHTML = '';
+        for (const cat of CATEGORIES) {
+          const active = state.formCategory === cat.id;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer border';
+          b.style.background = active ? 'var(--lz-accent)' : 'var(--lz-surface-muted)';
+          b.style.color = active ? 'var(--lz-accent-ink)' : 'var(--lz-ink)';
+          b.style.borderColor = active ? 'var(--lz-accent)' : 'var(--lz-border)';
+          b.textContent = cat.label;
+          b.addEventListener('click', () => { state.formCategory = cat.id; renderFormCategoryChips(); });
+          formCatChips.appendChild(b);
+        }
+      }
+
+      document.querySelectorAll('.decade-btn').forEach((b) => {
+        b.style.background = 'var(--lz-surface-muted)';
+        b.style.color = 'var(--lz-ink)';
+        b.addEventListener('click', () => {
+          document.getElementById('input-year').value = b.dataset.decade;
+        });
+      });
+
+      document.getElementById('go-to-step3').addEventListener('click', () => {
+        document.getElementById('upload-preview-thumb').src = canvas.toDataURL('image/webp', 0.85);
+        uploadStep2.classList.add('hidden');
+        uploadStep3.classList.remove('hidden');
+        renderFormCategoryChips();
+      });
+
+      document.getElementById('back-to-step1').addEventListener('click', () => {
+        uploadBackdrop.classList.add('hidden');
+        uploadBackdrop.classList.remove('flex');
+        startUploadStep1();
+      });
+      document.getElementById('back-to-step2').addEventListener('click', openEditorModal);
+
+      uploadStep3.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('input-title').value.trim();
+        const year = Number(document.getElementById('input-year').value);
+        const image = canvas.toDataURL('image/webp', 0.82);
+        state.myUploads.unshift({
+          id: 'local-' + Date.now(),
+          title,
+          year,
+          category: state.formCategory,
+          image,
+          x: state.uploadCoords.x,
+          y: state.uploadCoords.y,
+        });
+        renderGhostPins();
+        uploadStep3.reset();
+        document.getElementById('input-year').value = '1964';
+        cancelUpload();
+        showToast('¡Gracias! Tu foto quedó marcada en el mapa como "En revisión".');
+      });
+
+      // ---------- Wire remaining UI buttons ----------
+      document.getElementById('open-upload-btn').addEventListener('click', startUploadStep1);
+      document.getElementById('cancel-upload-1').addEventListener('click', cancelUpload);
+      document.getElementById('cancel-upload-2').addEventListener('click', cancelUpload);
+      document.getElementById('cancel-upload-3').addEventListener('click', cancelUpload);
+      document.getElementById('use-sample-photo-btn').addEventListener('click', drawSampleEditablePhoto);
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) loadFileIntoEditor(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+      document.getElementById('prev-photo-btn').addEventListener('click', () => stepPhoto(-1));
+      document.getElementById('next-photo-btn').addEventListener('click', () => stepPhoto(1));
+
+      filtersToggle.addEventListener('click', () => {
+        const open = filtersPopover.classList.toggle('hidden');
+        filtersToggle.setAttribute('aria-expanded', String(!open));
+      });
+      document.getElementById('filters-clear').addEventListener('click', () => {
+        state.selectedCategory = null;
+        filterBadge.classList.add('hidden');
+        renderCategoryChips();
+        updateVisiblePins();
+      });
+
+      toggleCountryPill.addEventListener('click', () => {
+        setMode(state.mode === 'city' ? 'country' : 'city');
+      });
+      document.querySelector('[data-zoom-city="cdmx"]').addEventListener('click', () => {
+        setMode('city');
+        state.panX = 0; state.panY = 0; state.zoom = 1;
+        applyStageTransform();
+      });
+      document.querySelectorAll('[data-cluster-toast]').forEach((b) => {
+        b.addEventListener('click', () => showToast(b.dataset.clusterToast));
+      });
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => {
+        if (state.mode === 'country') {
+          setMode('city');
+          state.zoom = 1;
+        } else {
+          state.zoom = Math.min(1.6, +(state.zoom + 0.2).toFixed(2));
+        }
+        applyStageTransform();
+      });
+      document.getElementById('zoom-out-btn').addEventListener('click', () => {
+        if (state.mode === 'city' && state.zoom <= 0.85) {
+          setMode('country');
+        } else if (state.mode === 'city') {
+          state.zoom = Math.max(0.8, +(state.zoom - 0.2).toFixed(2));
+          applyStageTransform();
+        }
+      });
+
+      document.getElementById('brand-btn').addEventListener('click', () => {
+        setMode('city');
+        state.panX = 0; state.panY = 0; state.zoom = 1;
+        applyStageTransform();
+      });
+
+      document.getElementById('surprise-btn').addEventListener('click', () => {
+        const list = getFilteredPhotos();
+        if (!list.length) return;
+        const candidates = list.filter((p) => p.id !== state.selectedPhotoId);
+        const pick = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length || list.length))];
+        openPhoto(pick.id);
+      });
+
+      document.getElementById('locate-btn').addEventListener('click', () => {
+        if (state.mode !== 'city') setMode('city');
+        document.getElementById('user-location-dot').classList.remove('hidden');
+        state.panX = (800 - 690) * state.zoom;
+        state.panY = (540 - 615) * state.zoom;
+        cityStage.style.transition = 'transform 420ms ease';
+        applyStageTransform();
+        setTimeout(() => { cityStage.style.transition = ''; }, 440);
+        showToast('Mostrando ubicación simulada cerca de la Alameda Central');
+      });
+
+      const themeToggle = document.getElementById('theme-toggle');
+      themeToggle.addEventListener('click', () => {
+        state.theme = state.theme === 'atlas' ? 'darkroom' : 'atlas';
+        app.dataset.theme = state.theme;
+        themeToggle.textContent = state.theme === 'atlas' ? 'Cuarto oscuro' : 'Atlas claro';
+      });
+
+      const helpModal = document.getElementById('help-modal');
+      document.getElementById('help-toggle').addEventListener('click', () => {
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
+      });
+      document.getElementById('close-help').addEventListener('click', () => {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      });
+
+      myUploadsBtn.addEventListener('click', () => {
+        myUploadsList.innerHTML = state.myUploads.map((item) => `
+          <div class="flex items-center gap-3 p-2 rounded-xl border" style="border-color: var(--lz-border); background: var(--lz-surface-muted);">
+            <img src="${item.image}" alt="" class="w-16 h-12 object-cover rounded-lg" />
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold truncate">${item.title}</p>
+              <p class="text-xs tabular-nums" style="color: var(--lz-ink-faint);">${item.year} · ${categoryLabel(item.category)}</p>
+            </div>
+            <span class="rounded-full px-2 py-0.5 text-xs font-semibold shrink-0" style="background: var(--lz-accent-soft); color: var(--lz-accent);">En revisión</span>
+          </div>
+        `).join('');
+        myUploadsModal.classList.remove('hidden');
+        myUploadsModal.classList.add('flex');
+      });
+      document.getElementById('close-my-uploads').addEventListener('click', () => {
+        myUploadsModal.classList.add('hidden');
+        myUploadsModal.classList.remove('flex');
+      });
+
+      document.getElementById('close-lightbox').addEventListener('click', () => {
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+      });
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) {
+          lightbox.classList.add('hidden');
+          lightbox.classList.remove('flex');
+        }
+      });
+
+      // Close menus on Escape
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          contextMenu.classList.add('hidden');
+          lightbox.classList.add('hidden');
+          helpModal.classList.add('hidden');
+          myUploadsModal.classList.add('hidden');
+          filtersPopover.classList.add('hidden');
+        }
+      });
+
+      // ---------- Init ----------
+      renderCategoryChips();
+      renderCityPins();
+      syncTimeline();
+      applyStageTransform();
+    })();
+  </script>
+</body>
+</html>
