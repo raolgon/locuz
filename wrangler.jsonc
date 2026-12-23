@@ -19,12 +19,16 @@
       "migrations_dir": "server/database/migrations"
     }
   ],
-  "r2_buckets": [
-    {
-      "binding": "PHOTOS_BUCKET",
-      "bucket_name": "mapa-historico-photos"
-    }
-  ],
+  // R2 es OPCIONAL: mientras esté comentado, las imágenes se guardan automáticamente
+  // en la tabla `photo_blobs` de D1 (5 GB gratis, sin tarjeta).
+  // Cuando quieras activar R2 en el futuro, crea el bucket (`npx wrangler r2 bucket create mapa-historico-photos`),
+  // descomenta este bloque y vuelve a desplegar; las fotos anteriores seguirán cargando sin migración urgente.
+  // "r2_buckets": [
+  //   {
+  //     "binding": "PHOTOS_BUCKET",
+  //     "bucket_name": "mapa-historico-photos"
+  //   }
+  // ],
   "kv_namespaces": [
     {
       "binding": "RATE_LIMIT_KV",

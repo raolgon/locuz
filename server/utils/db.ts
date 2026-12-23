@@ -13,7 +13,7 @@ export function getCloudflareEnv(event: H3Event): CloudflareContextEnv {
   return cf?.env ?? {}
 }
 
-export function useDB(event: H3Event) {
+export function getD1(event: H3Event): D1Database {
   const env = getCloudflareEnv(event)
   if (!env.DB) {
     throw createError({
@@ -23,5 +23,9 @@ export function useDB(event: H3Event) {
         'No se encontró el binding DB en event.context.cloudflare.env. Verifica wrangler.jsonc y ejecuta la app con `npm run dev` o `npm run preview`.',
     })
   }
-  return drizzle(env.DB, { schema })
+  return env.DB
+}
+
+export function useDB(event: H3Event) {
+  return drizzle(getD1(event), { schema })
 }

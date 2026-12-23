@@ -4,7 +4,12 @@ import { useDB } from '../../utils/db'
 import { enforceRateLimit, getClientIp, hashIp } from '../../utils/rate-limit'
 import { validateImageBuffer } from '../../utils/image-validation'
 import { verifyTurnstileToken } from '../../utils/turnstile'
-import { deletePhotoObjects, putPendingPhotoObjects } from '../../utils/r2'
+import {
+  deletePhotoObjects,
+  hasPhotosBucket,
+  MAX_D1_BLOB_BYTES,
+  putPendingPhotoObjects,
+} from '../../utils/r2'
 import { recordPhotoHistory } from '../../utils/history'
 import {
   createPhotoMetadataSchema,
@@ -86,8 +91,9 @@ export default defineEventHandler(async (event) => {
   const imageBytes = imagePart?.data ? new Uint8Array(imagePart.data) : undefined
   const thumbBytes = thumbPart?.data ? new Uint8Array(thumbPart.data) : undefined
 
+  const maxImageBytes = hasPhotosBucket(event) ? MAX_IMAGE_BYTES : MAX_D1_BLOB_BYTES
   const validImage = validateImageBuffer(imageBytes, {
-    maxBytes: MAX_IMAGE_BYTES,
+    maxBytes: maxImageBytes,
     fieldLabel: 'imagen principal',
   })
   const validThumb = validateImageBuffer(thumbBytes, {

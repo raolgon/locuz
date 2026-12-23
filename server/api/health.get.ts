@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { photos, reports } from '../database/schema'
 import { useDB } from '../utils/db'
+import { hasPhotosBucket } from '../utils/r2'
 
 export default defineEventHandler(async (event) => {
   const db = useDB(event)
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event) => {
   return {
     ok: true,
     engine: 'sqlite (cloudflare-d1)',
+    storage: hasPhotosBucket(event) ? 'r2' : 'd1',
     counts: {
       ...byStatus,
       reportsOpen: Number(openReports?.count ?? 0),

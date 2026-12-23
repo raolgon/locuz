@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { blob, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import type {
   DatePrecision,
   LocationPrecision,
@@ -126,6 +126,13 @@ export const photoHistory = sqliteTable(
   },
   (table) => [index('idx_photo_history_photo_created').on(table.photoId, table.createdAt)],
 )
+
+export const photoBlobs = sqliteTable('photo_blobs', {
+  key: text('key').primaryKey(),
+  mimeType: text('mime_type').notNull(),
+  data: blob('data', { mode: 'buffer' }).notNull(),
+  createdAt: integer('created_at').notNull(),
+})
 
 export type Photo = typeof photos.$inferSelect
 export type NewPhoto = typeof photos.$inferInsert

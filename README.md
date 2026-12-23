@@ -38,7 +38,7 @@ npm run preview
 
 ## Despliegue en Cloudflare Workers
 
-1. Crea los recursos en Cloudflare: `wrangler d1 create mapa-historico-db`, `wrangler r2 bucket create mapa-historico-photos` (privado) y `wrangler kv namespace create RATE_LIMIT_KV`.
+1. Crea los recursos mínimos gratuitos en Cloudflare (sin tarjeta): `wrangler d1 create mapa-historico-db` y `wrangler kv namespace create RATE_LIMIT_KV`. *(R2 es opcional: sin `r2_buckets` en `wrangler.jsonc`, las fotos se guardan automáticamente en la tabla `photo_blobs` de D1 y puedes activar R2 más adelante sin cambiar URLs.)*
 2. Actualiza los IDs y variables públicas (`NUXT_PUBLIC_TURNSTILE_SITE_KEY`, `NUXT_TURNSTILE_HOSTNAMES`) en `wrangler.jsonc`.
 3. Aplica las migraciones remotas: `npx wrangler d1 migrations apply mapa-historico-db --remote -c wrangler.jsonc`.
 4. Compila y despliega: `npm run build && npx wrangler deploy`.

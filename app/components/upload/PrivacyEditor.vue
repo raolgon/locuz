@@ -295,7 +295,7 @@ async function handleExport() {
   if (!canvas || loading.value || exporting.value) return
   exporting.value = true
   try {
-    const mainCanvas = resizeCanvas(canvas, MAX_IMAGE_DIMENSION)
+    let mainCanvas = resizeCanvas(canvas, MAX_IMAGE_DIMENSION)
     const thumbCanvas = resizeCanvas(canvas, MAX_THUMB_DIMENSION)
     const miniCanvas = resizeCanvas(canvas, 160)
 
@@ -308,6 +308,25 @@ async function handleExport() {
     if (!imageBlob) throw new Error('No se pudo exportar la imagen principal')
 
     const mime = ext === 'webp' ? 'image/webp' : 'image/jpeg'
+
+    // Compresión adaptativa para mantenerse bajo el límite seguro de 820 KB (compatible con D1 y carga rápida)
+    const TARGET_MAX_BYTES = 820 * 1024
+    if (imageBlob.size > TARGET_MAX_BYTES) {
+      const steps: Array<{ dim: number; quality: number }> = [
+        { dim: MAX_IMAGE_DIMENSION, quality: 0.72 },
+        { dim: 1280, quality: 0.72 },
+        { dim: 1080, quality: 0.65 },
+      ]
+      for (const step of steps) {
+        const candidateCanvas = resizeCanvas(canvas, step.dim)
+        const candidate = await canvasToBlob(candidateCanvas, mime, step.quality)
+        if (candidate) {
+          mainCanvas = candidateCanvas
+          imageBlob = candidate
+          if (imageBlob.size <= TARGET_MAX_BYTES) break
+        }
+      }
+    }
     const thumbBlob = await canvasToBlob(thumbCanvas, mime, 0.8)
     if (!thumbBlob) throw new Error('No se pudo exportar la miniatura')
 
