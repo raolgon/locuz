@@ -1,39 +1,44 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mapa-historico",
-  "compatibility_date": "2026-12-18",
-  "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
-  },
-  // No definir "main" ni "assets": Nitro los genera en .output/server/wrangler.json.
-  // No añadir "nodejs_compat": compatibility_date >= 2026-08-04 ya lo habilita.
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "mapa-historico-db",
-      // Reemplaza por el UUID real al ejecutar: npx wrangler d1 create mapa-historico-db
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "server/database/migrations"
-    }
-  ],
-  // R2 es OPCIONAL: mientras esté comentado, las imágenes se guardan automáticamente
-  // en la tabla `photo_blobs` de D1 (5 GB gratis, sin tarjeta).
-  // Cuando quieras activar R2 en el futuro, crea el bucket (`npx wrangler r2 bucket create mapa-historico-photos`),
-  // descomenta este bloque y vuelve a desplegar; las fotos anteriores seguirán cargando sin migración urgente.
-  // "r2_buckets": [
-  //   {
-  //     "binding": "PHOTOS_BUCKET",
-  //     "bucket_name": "mapa-historico-photos"
-  //   }
-  // ],
-  "kv_namespaces": [
-    {
-      "binding": "RATE_LIMIT_KV",
-      // Reemplaza por el ID real al crear el namespace en Cloudflare
-      "id": "00000000000000000000000000000000"
-    }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "locuz",
+	"compatibility_date": "2026-12-18",
+	"observability": {
+		"enabled": true,
+		"traces": {
+			"enabled": true
+		}
+	},
+	// No definir "main" ni "assets": Nitro los genera en .output/server/wrangler.json.
+	// No añadir "nodejs_compat": compatibility_date >= 2026-08-04 ya lo habilita.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mapa-historico-db",
+			// Reemplaza por el UUID real al ejecutar: npx wrangler d1 create mapa-historico-db
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "server/database/migrations"
+		},
+		{
+			"binding": "locuz_db",
+			"database_name": "locuz-db",
+			"database_id": "551b8b48-e5c4-408f-b922-4da9374426dd"
+		}
+	],
+	// R2 es OPCIONAL: mientras esté comentado, las imágenes se guardan automáticamente
+	// en la tabla `photo_blobs` de D1 (5 GB gratis, sin tarjeta).
+	// Cuando quieras activar R2 en el futuro, crea el bucket (`npx wrangler r2 bucket create mapa-historico-photos`),
+	// descomenta este bloque y vuelve a desplegar; las fotos anteriores seguirán cargando sin migración urgente.
+	// "r2_buckets": [
+	//   {
+	//     "binding": "PHOTOS_BUCKET",
+	//     "bucket_name": "mapa-historico-photos"
+	//   }
+	// ],
+	"kv_namespaces": [
+		{
+			"binding": "RATE_LIMIT_KV",
+			// Reemplaza por el ID real al crear el namespace en Cloudflare
+			"id": "4c7ffa2e40bf4cfc9a70302c42eec104"
+		}
+	]
 }
